@@ -1,0 +1,1653 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>DZ-INVESTIGATION — Plateforme de simulation d'enquête</title>
+<style>
+/* ============================================================
+   DZ-INVESTIGATION — THEME
+   Palette: fond quasi-noir, panneaux "verre dépoli", accents
+   rouge-scellé (preuves), or (tampons "confidentiel"),
+   cyan (données techniques / labo).
+   ============================================================ */
+:root{
+  --bg:#080a0e;
+  --bg2:#0c1017;
+  --panel: rgba(22,28,38,0.72);
+  --panel-solid:#141a24;
+  --panel-alt:#1a2230;
+  --border: rgba(255,255,255,0.08);
+  --border-strong: rgba(255,255,255,0.16);
+  --text:#e7eaf1;
+  --muted:#8d97a8;
+  --muted2:#5c6577;
+  --red:#c1392b;
+  --red-glow: rgba(193,57,43,0.35);
+  --gold:#c9a227;
+  --gold-glow: rgba(201,162,39,0.3);
+  --cyan:#2fb6c4;
+  --cyan-glow: rgba(47,182,196,0.3);
+  --green:#3fa66a;
+  --amber:#d68a2b;
+  --radius:10px;
+  --serif: Georgia, 'Times New Roman', 'Amiri', serif;
+  --sans: 'Segoe UI', Tahoma, Arial, sans-serif;
+  --mono: 'Consolas', 'Courier New', monospace;
+}
+*{box-sizing:border-box;}
+html,body{height:100%;}
+body{
+  margin:0;
+  background:
+    radial-gradient(ellipse at 20% -10%, rgba(193,57,43,0.08), transparent 45%),
+    radial-gradient(ellipse at 90% 0%, rgba(47,182,196,0.07), transparent 40%),
+    var(--bg);
+  color:var(--text);
+  font-family:var(--sans);
+  overflow-x:hidden;
+}
+::selection{background:var(--red);color:#fff;}
+::-webkit-scrollbar{width:10px;height:10px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:#2a3342;border-radius:8px;}
+::-webkit-scrollbar-thumb:hover{background:#39465c;}
+
+a{color:inherit;}
+button{font-family:inherit;cursor:pointer;}
+[hidden]{display:none !important;}
+
+/* ---------------- SPLASH / LANGUE ---------------- */
+#splash{
+  position:fixed;inset:0;z-index:999;
+  display:flex;align-items:center;justify-content:center;
+  background:
+    linear-gradient(180deg, rgba(8,10,14,0.4), rgba(8,10,14,0.94)),
+    repeating-linear-gradient(115deg, rgba(255,255,255,0.015) 0 2px, transparent 2px 26px);
+}
+.splash-card{
+  width:min(620px,92vw);
+  padding:46px 40px;
+  background:var(--panel);
+  border:1px solid var(--border-strong);
+  border-radius:14px;
+  backdrop-filter: blur(18px);
+  text-align:center;
+  box-shadow:0 30px 80px rgba(0,0,0,0.6);
+  position:relative;
+}
+.splash-tag{
+  font-family:var(--mono);letter-spacing:4px;font-size:11px;color:var(--gold);
+  border:1px solid var(--gold-glow);display:inline-block;padding:5px 12px;border-radius:20px;
+  margin-bottom:18px;
+}
+.splash-title{font-size:32px;font-weight:800;letter-spacing:0.5px;margin:0 0 6px;}
+.splash-title span{color:var(--red);}
+.splash-sub{color:var(--muted);font-size:14px;margin-bottom:30px;line-height:1.6;}
+.lang-choices{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;}
+.lang-btn{
+  flex:1;min-width:170px;
+  background:var(--panel-alt);border:1px solid var(--border);color:var(--text);
+  padding:20px 14px;border-radius:12px;font-size:16px;font-weight:600;
+  transition:.2s;display:flex;flex-direction:column;gap:6px;align-items:center;
+}
+.lang-btn:hover{border-color:var(--gold);transform:translateY(-3px);box-shadow:0 10px 26px rgba(0,0,0,0.4);}
+.lang-flag{font-size:26px;}
+.splash-foot{margin-top:26px;font-size:11px;color:var(--muted2);font-family:var(--mono);}
+
+/* ---------------- LAYOUT ---------------- */
+#app{min-height:100vh;display:flex;flex-direction:column;}
+.topbar{
+  display:flex;align-items:center;gap:16px;
+  padding:12px 20px;
+  background:var(--panel-solid);
+  border-bottom:1px solid var(--border);
+  position:sticky;top:0;z-index:60;
+}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:0.5px;white-space:nowrap;}
+.brand-mark{
+  width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,var(--red),#7a1f16);
+  display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:0 0 0 1px var(--border-strong), 0 6px 16px var(--red-glow);
+}
+.brand small{display:block;font-weight:400;color:var(--muted);font-size:10px;font-family:var(--mono);letter-spacing:2px;}
+.search-wrap{flex:1;position:relative;max-width:520px;}
+.search-wrap input{
+  width:100%;padding:10px 14px 10px 36px;border-radius:8px;background:var(--bg2);
+  border:1px solid var(--border);color:var(--text);font-size:13px;
+}
+.search-wrap input:focus{outline:none;border-color:var(--cyan);box-shadow:0 0 0 3px var(--cyan-glow);}
+.search-wrap::before{content:"🔎";position:absolute;left:11px;top:50%;transform:translateY(-50%);font-size:13px;opacity:.6;}
+.search-results{
+  position:absolute;top:calc(100% + 6px);left:0;right:0;background:var(--panel-solid);
+  border:1px solid var(--border-strong);border-radius:10px;max-height:360px;overflow:auto;
+  box-shadow:0 20px 50px rgba(0,0,0,0.6);z-index:80;
+}
+.sr-item{padding:10px 14px;border-bottom:1px solid var(--border);font-size:12.5px;display:flex;gap:8px;align-items:flex-start;}
+.sr-item:hover{background:var(--panel-alt);cursor:pointer;}
+.sr-item b{color:var(--gold);}
+.sr-tag{font-family:var(--mono);font-size:9px;background:var(--panel-alt);border:1px solid var(--border);padding:2px 6px;border-radius:5px;color:var(--cyan);white-space:nowrap;}
+.top-actions{display:flex;gap:10px;align-items:center;}
+.chip{
+  font-family:var(--mono);font-size:11px;color:var(--muted);background:var(--bg2);
+  border:1px solid var(--border);padding:6px 10px;border-radius:20px;display:flex;gap:6px;align-items:center;white-space:nowrap;
+}
+.chip b{color:var(--text);}
+.iconbtn{
+  background:var(--bg2);border:1px solid var(--border);color:var(--text);
+  padding:8px 12px;border-radius:8px;font-size:12px;font-weight:600;transition:.2s;
+}
+.iconbtn:hover{border-color:var(--gold);color:var(--gold);}
+
+.layout{display:flex;flex:1;min-height:0;}
+#sidebar{
+  width:250px;flex-shrink:0;background:var(--panel-solid);border-right:1px solid var(--border);
+  padding:14px 10px;overflow-y:auto;max-height:calc(100vh - 58px);position:sticky;top:58px;
+}
+.side-group-label{font-family:var(--mono);font-size:10px;color:var(--muted2);letter-spacing:2px;padding:14px 10px 6px;text-transform:uppercase;}
+.side-btn{
+  display:flex;align-items:center;gap:10px;width:100%;text-align:left;
+  background:transparent;border:1px solid transparent;color:var(--muted);
+  padding:9px 10px;border-radius:8px;font-size:13px;margin-bottom:2px;transition:.15s;
+}
+.side-btn:hover{background:var(--panel-alt);color:var(--text);}
+.side-btn.active{background:linear-gradient(90deg, rgba(193,57,43,0.18), transparent);color:var(--text);border-color:var(--red-glow);}
+.side-btn .ic{width:18px;text-align:center;opacity:.85;}
+.side-btn .cnt{margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--muted2);}
+
+#content{flex:1;min-width:0;padding:22px 26px 60px;overflow-y:auto;max-height:calc(100vh - 58px);}
+.section-head{margin-bottom:18px;}
+.section-eyebrow{font-family:var(--mono);font-size:11px;color:var(--gold);letter-spacing:2px;text-transform:uppercase;margin-bottom:4px;}
+.section-title{font-size:24px;font-weight:800;margin:0;}
+.section-desc{color:var(--muted);font-size:13px;margin-top:6px;max-width:800px;line-height:1.6;}
+
+/* ---------------- CARDS / GRID ---------------- */
+.grid{display:grid;gap:16px;}
+.grid-2{grid-template-columns:repeat(2,1fr);}
+.grid-3{grid-template-columns:repeat(3,1fr);}
+.grid-4{grid-template-columns:repeat(4,1fr);}
+@media(max-width:1100px){.grid-3,.grid-4{grid-template-columns:repeat(2,1fr);}}
+@media(max-width:720px){.grid-2,.grid-3,.grid-4{grid-template-columns:1fr;}}
+
+.card{
+  background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);
+  padding:16px;backdrop-filter:blur(10px);position:relative;
+}
+.card.clickable:hover{border-color:var(--border-strong);transform:translateY(-2px);transition:.15s;box-shadow:0 14px 30px rgba(0,0,0,0.35);}
+.card h3{margin:0 0 8px;font-size:15px;}
+.field{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px dashed var(--border);font-size:12.5px;}
+.field:last-child{border-bottom:none;}
+.field span:first-child{color:var(--muted);}
+.field span:last-child{text-align:right;font-weight:600;}
+.badge{
+  display:inline-flex;align-items:center;gap:5px;font-family:var(--mono);font-size:10px;
+  padding:3px 9px;border-radius:20px;border:1px solid var(--border);color:var(--muted);
+}
+.badge.red{color:var(--red);border-color:var(--red-glow);background:rgba(193,57,43,0.08);}
+.badge.gold{color:var(--gold);border-color:var(--gold-glow);background:rgba(201,162,39,0.08);}
+.badge.cyan{color:var(--cyan);border-color:var(--cyan-glow);background:rgba(47,182,196,0.08);}
+.badge.green{color:var(--green);border-color:rgba(63,166,106,0.3);background:rgba(63,166,106,0.08);}
+
+.stamp{
+  position:absolute;top:12px;right:14px;transform:rotate(8deg);
+  border:2px solid var(--red);color:var(--red);font-family:var(--mono);font-weight:800;
+  font-size:10px;letter-spacing:2px;padding:3px 8px;border-radius:4px;opacity:.85;
+}
+
+/* photo / evidence placeholder */
+.photo-ph{
+  aspect-ratio:4/3;border-radius:8px;border:1px solid var(--border);position:relative;overflow:hidden;
+  display:flex;align-items:flex-end;padding:10px;font-size:11px;color:#fff;font-weight:700;
+  background:
+    repeating-linear-gradient(45deg, rgba(255,255,255,0.05) 0 2px, transparent 2px 10px),
+    linear-gradient(160deg, var(--c1,#2a2f3a), var(--c2,#12151c));
+  cursor:zoom-in;
+}
+.photo-ph::after{content:"⤢";position:absolute;top:8px;right:8px;font-size:14px;opacity:.7;}
+.photo-ph .lbl{background:rgba(0,0,0,0.55);padding:3px 7px;border-radius:5px;}
+.person-photo{
+  width:74px;height:74px;border-radius:10px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;color:#fff;
+  background:linear-gradient(150deg,var(--c1,#3a4152),var(--c2,#181c24));border:1px solid var(--border-strong);
+}
+.person-head{display:flex;gap:14px;align-items:center;margin-bottom:12px;}
+.person-name{font-size:16px;font-weight:800;}
+.person-sub{color:var(--muted);font-size:12px;}
+
+.timeline{border-left:2px solid var(--border-strong);margin-left:10px;padding-left:22px;}
+.tl-item{position:relative;padding-bottom:22px;}
+.tl-item::before{content:"";position:absolute;left:-28px;top:3px;width:11px;height:11px;border-radius:50%;background:var(--panel-solid);border:2px solid var(--gold);}
+.tl-item.unreliable::before{border-color:var(--red);}
+.tl-time{font-family:var(--mono);color:var(--gold);font-size:12px;font-weight:700;}
+.tl-txt{font-size:13px;margin-top:2px;}
+.tl-src{font-size:11px;color:var(--muted2);margin-top:2px;}
+
+table{width:100%;border-collapse:collapse;font-size:12.5px;}
+th,td{padding:8px 10px;border-bottom:1px solid var(--border);text-align:left;}
+th{color:var(--muted);font-weight:700;font-family:var(--mono);font-size:10.5px;letter-spacing:1px;text-transform:uppercase;background:rgba(255,255,255,0.02);}
+tr:hover td{background:rgba(255,255,255,0.02);}
+.table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--radius);}
+.table-wrap table{min-width:640px;}
+
+.tag-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+.clue-card{border-left:3px solid var(--muted2);}
+.clue-card.true{border-left-color:var(--green);}
+.clue-card.false{border-left-color:var(--red);}
+.clue-card.misleading{border-left-color:var(--amber);}
+.clue-card.hidden-clue{border-left-color:var(--cyan);}
+.clue-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;}
+.clue-id{font-family:var(--mono);font-size:10px;color:var(--muted2);}
+
+.btn{
+  background:var(--panel-alt);border:1px solid var(--border-strong);color:var(--text);
+  padding:9px 16px;border-radius:8px;font-size:13px;font-weight:700;transition:.2s;
+}
+.btn:hover{border-color:var(--gold);color:var(--gold);}
+.btn.primary{background:linear-gradient(135deg,var(--red),#8a2a1f);border-color:transparent;color:#fff;}
+.btn.primary:hover{box-shadow:0 8px 24px var(--red-glow);color:#fff;}
+.btn.ghost{background:transparent;}
+.btn:disabled{opacity:.45;cursor:not-allowed;}
+
+.folder-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px;}
+.folder-tab{
+  background:var(--panel-alt);border:1px solid var(--border);border-bottom:none;
+  padding:8px 14px;border-radius:8px 8px 0 0;font-size:12px;color:var(--muted);font-weight:700;
+}
+.folder-tab.active{color:var(--gold);border-color:var(--gold-glow);background:var(--panel-solid);}
+
+.contradiction-box{
+  border:1px solid var(--red-glow);background:rgba(193,57,43,0.06);border-radius:var(--radius);padding:14px;margin-bottom:12px;
+}
+.contradiction-box h4{margin:0 0 6px;color:var(--red);font-size:13px;}
+.vs-row{display:flex;gap:12px;margin-top:8px;flex-wrap:wrap;}
+.vs-box{flex:1;min-width:220px;background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:10px;font-size:12px;}
+.vs-box b{display:block;color:var(--muted);font-size:10px;font-family:var(--mono);text-transform:uppercase;margin-bottom:4px;}
+
+.progress-bar{height:8px;border-radius:6px;background:var(--bg2);border:1px solid var(--border);overflow:hidden;}
+.progress-bar > i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--green));}
+
+.dashboard-hero{
+  border-radius:16px;padding:34px;margin-bottom:24px;position:relative;overflow:hidden;
+  background:
+    radial-gradient(circle at 85% 20%, rgba(193,57,43,0.18), transparent 55%),
+    radial-gradient(circle at 10% 90%, rgba(47,182,196,0.14), transparent 50%),
+    var(--panel-solid);
+  border:1px solid var(--border);
+}
+.dashboard-hero h1{font-size:30px;margin:0 0 8px;}
+.dashboard-hero p{color:var(--muted);max-width:640px;line-height:1.7;font-size:13.5px;}
+
+.stat-strip{display:flex;gap:14px;flex-wrap:wrap;margin-top:20px;}
+.stat-pill{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:12px 18px;min-width:120px;}
+.stat-pill b{display:block;font-size:20px;font-family:var(--mono);}
+.stat-pill span{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;}
+
+.case-card{
+  background:var(--panel-solid);border:1px solid var(--border-strong);border-radius:14px;padding:22px;
+  display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap;
+}
+.case-thumb{
+  width:120px;height:120px;border-radius:12px;flex-shrink:0;
+  background:linear-gradient(150deg,#2a2f3a,#0d0f14);border:1px solid var(--border-strong);
+  display:flex;align-items:center;justify-content:center;font-size:40px;
+}
+
+/* ---------------- MODALS ---------------- */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(5,6,9,0.86);backdrop-filter:blur(4px);
+  z-index:200;display:flex;align-items:center;justify-content:center;padding:20px;
+}
+.modal-box{
+  background:var(--panel-solid);border:1px solid var(--border-strong);border-radius:14px;
+  width:min(760px,96vw);max-height:90vh;overflow:auto;padding:26px;position:relative;
+  box-shadow:0 40px 100px rgba(0,0,0,0.7);
+}
+.modal-close{position:absolute;top:14px;right:14px;background:var(--bg2);border:1px solid var(--border);color:var(--text);
+  width:32px;height:32px;border-radius:8px;font-size:16px;}
+.viewer-box{width:min(880px,96vw);}
+.viewer-stage{
+  aspect-ratio:4/3;border-radius:10px;overflow:hidden;display:flex;align-items:center;justify-content:center;
+  background:repeating-linear-gradient(45deg, rgba(255,255,255,0.04) 0 2px, transparent 2px 10px), linear-gradient(160deg,var(--c1,#2a2f3a),var(--c2,#12151c));
+  margin-bottom:14px;
+}
+.viewer-stage > div{transition:transform .2s;font-size:20px;color:#fff;font-weight:700;text-align:center;padding:20px;}
+.viewer-controls{display:flex;gap:8px;flex-wrap:wrap;}
+
+/* ---------------- FORM (accusation) ---------------- */
+.form-block{margin-bottom:18px;}
+.form-block label{display:block;font-size:12px;color:var(--gold);font-family:var(--mono);letter-spacing:1px;margin-bottom:8px;text-transform:uppercase;}
+.radio-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;}
+@media(max-width:600px){.radio-grid{grid-template-columns:1fr;}}
+.radio-opt{
+  display:flex;gap:8px;align-items:center;background:var(--bg2);border:1px solid var(--border);
+  padding:10px 12px;border-radius:8px;font-size:12.5px;
+}
+.radio-opt input{accent-color:var(--red);}
+select, textarea{
+  width:100%;background:var(--bg2);border:1px solid var(--border);color:var(--text);
+  padding:10px 12px;border-radius:8px;font-size:13px;font-family:inherit;
+}
+textarea{min-height:90px;resize:vertical;}
+.check-list{max-height:220px;overflow-y:auto;border:1px solid var(--border);border-radius:8px;padding:8px;}
+.check-opt{display:flex;gap:8px;align-items:flex-start;padding:6px 4px;font-size:12px;border-bottom:1px dashed var(--border);}
+.check-opt input{accent-color:var(--cyan);margin-top:2px;}
+
+.score-report{border:1px solid var(--border-strong);border-radius:12px;overflow:hidden;}
+.score-head{padding:22px;text-align:center;background:var(--panel-alt);}
+.score-num{font-size:46px;font-weight:800;font-family:var(--mono);}
+.score-row{display:flex;justify-content:space-between;padding:12px 18px;border-bottom:1px solid var(--border);font-size:13px;}
+.ok{color:var(--green);}
+.ko{color:var(--red);}
+
+.empty-note{color:var(--muted2);font-size:12px;font-style:italic;padding:16px;text-align:center;border:1px dashed var(--border);border-radius:10px;}
+
+footer.foot{padding:24px;text-align:center;color:var(--muted2);font-size:11px;font-family:var(--mono);}
+
+/* RTL */
+html[dir="rtl"] #sidebar{border-right:none;border-left:1px solid var(--border);}
+html[dir="rtl"] .side-btn{text-align:right;}
+html[dir="rtl"] .field span:last-child{text-align:left;}
+html[dir="rtl"] .timeline{border-left:none;border-right:2px solid var(--border-strong);padding-left:0;padding-right:22px;}
+html[dir="rtl"] .tl-item::before{left:auto;right:-28px;}
+html[dir="rtl"] .search-wrap::before{left:auto;right:11px;}
+html[dir="rtl"] .search-wrap input{padding:10px 36px 10px 14px;}
+html[dir="rtl"] .modal-close{right:auto;left:14px;}
+
+@media(max-width:900px){
+  #sidebar{position:fixed;left:0;top:58px;bottom:0;z-index:70;transform:translateX(-100%);transition:.2s;max-height:none;box-shadow:20px 0 40px rgba(0,0,0,0.5);}
+  html[dir="rtl"] #sidebar{transform:translateX(100%);}
+  #sidebar.open{transform:translateX(0);}
+  .brand small{display:none;}
+  .search-wrap{max-width:none;order:3;flex-basis:100%;}
+  .topbar{flex-wrap:wrap;}
+}
+</style>
+</head>
+<body>
+
+<!-- ============================================================ SPLASH ============================================================ -->
+<div id="splash">
+  <div class="splash-card">
+    <div class="splash-tag">DOSSIER CLASSIFIÉ · ACCÈS RESTREINT</div>
+    <h1 class="splash-title">DZ-<span>INVESTIGATION</span></h1>
+    <p class="splash-sub">Plateforme de simulation d'enquêtes criminelles — Algérie<br>Choisissez votre langue de travail / اختر لغة العمل</p>
+    <div class="lang-choices">
+      <button class="lang-btn" data-lang="ar"><span class="lang-flag">🇩🇿</span> العربية</button>
+      <button class="lang-btn" data-lang="fr"><span class="lang-flag">🇫🇷</span> Français</button>
+    </div>
+    <div class="splash-foot">SIMULATION FICTIVE — À USAGE PÉDAGOGIQUE ET DE FORMATION UNIQUEMENT</div>
+  </div>
+</div>
+
+<!-- ============================================================ APP ============================================================ -->
+<div id="app" hidden>
+  <div class="topbar">
+    <button class="iconbtn" id="menuToggle" style="display:none;">☰</button>
+    <div class="brand">
+      <div class="brand-mark">🛡️</div>
+      <div>DZ-INVESTIGATION<small id="brandSub">SIMULATION D'ENQUÊTE — ALGÉRIE</small></div>
+    </div>
+    <div class="search-wrap">
+      <input type="text" id="searchInput" placeholder="Rechercher un nom, un indice, une preuve...">
+      <div class="search-results" id="searchResults" hidden></div>
+    </div>
+    <div class="top-actions">
+      <div class="chip" id="clockChip">⏱ <b id="clockVal">00:00</b></div>
+      <div class="chip">📋 <b id="cluesVal">0</b></div>
+      <button class="iconbtn" id="langToggle">FR / AR</button>
+    </div>
+  </div>
+
+  <div class="layout">
+    <nav id="sidebar"></nav>
+    <main id="content"></main>
+  </div>
+
+  <footer class="foot" id="footNote">DZ-INVESTIGATION · Simulation fictive à usage pédagogique · Personnages, lieux et documents entièrement fictifs</footer>
+</div>
+
+<div class="modal-overlay" id="viewerModal" hidden>
+  <div class="modal-box viewer-box">
+    <button class="modal-close" data-close="viewerModal">✕</button>
+    <div id="viewerContent"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="genericModal" hidden>
+  <div class="modal-box">
+    <button class="modal-close" data-close="genericModal">✕</button>
+    <div id="genericContent"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+/* ============================================================
+   I18N — dictionnaire de l'interface (contenu du dossier: FR)
+   ============================================================ */
+const I18N = {
+  fr:{
+    dir:"ltr",
+    brandSub:"SIMULATION D'ENQUÊTE — ALGÉRIE",
+    searchPh:"Rechercher un nom, un indice, une preuve...",
+    footNote:"DZ-INVESTIGATION · Simulation fictive à usage pédagogique · Personnages, lieux et documents entièrement fictifs",
+    nav:{
+      dashboard:"Tableau de bord", info:"Informations générales", victim:"Victime", suspects:"Suspects",
+      witnesses:"Témoins", timeline:"Chronologie", scene:"Scène de crime", plans:"Plans des lieux",
+      autopsy:"Autopsie", forensics:"Police scientifique", dna:"Analyses ADN", blood:"Analyses sanguines",
+      ballistics:"Balistique", documents:"Documents", phones:"Téléphones", cameras:"Caméras",
+      bank:"Banque", internet:"Internet", vehicles:"Véhicules", objects:"Objets retrouvés",
+      lab:"Laboratoire", policeReports:"Rapports de police", inspectorNotes:"Notes des inspecteurs",
+      clues:"Indices", contradictions:"Contradictions", redherrings:"Fausses pistes",
+      accusation:"Formuler l'accusation"
+    },
+    misc:{
+      caseFile:"N° DOSSIER", status:"État", inProgress:"En cours d'instruction",
+      timeSpent:"Temps passé", cluesViewed:"Indices consultés", progress:"Progression",
+      openCase:"Ouvrir le dossier", back:"Retour", close:"Fermer", zoom:"Zoom", rotate:"Rotation",
+      fullscreen:"Plein écran", reset:"Réinitialiser", viewDetails:"Voir le détail",
+      trueClue:"Indice vérifié", falseClue:"Indice faux", misleadingClue:"Indice trompeur", hiddenClue:"Détail caché",
+      discovered:"Découvert", notDiscovered:"Non découvert", markDiscovered:"Marquer comme découvert",
+      searchNoResult:"Aucun résultat.", statementA:"Version A", statementB:"Version B",
+      submitAccusation:"Valider l'accusation", culprit:"Coupable désigné", motive:"Mobile retenu",
+      weapon:"Arme retenue", narrative:"Déroulement des faits (votre théorie)", evidence:"Preuves retenues à l'appui",
+      narrativePh:"Décrivez selon vous le déroulement des faits, minute par minute si possible...",
+      finalScore:"Score final", correctionTitle:"Correction officielle", newInvestigation:"Recommencer l'enquête",
+      reliability:"Fiabilité", source:"Source", statusOpen:"Ouvert", selectOption:"— Choisir —",
+      sectionsVisited:"Sections consultées"
+    }
+  },
+  ar:{
+    dir:"rtl",
+    brandSub:"محاكاة تحقيق جنائي — الجزائر",
+    searchPh:"ابحث عن اسم، دليل، أو عنصر إثبات...",
+    footNote:"DZ-INVESTIGATION · محاكاة خيالية لأغراض تكوينية وتربوية · جميع الشخصيات والأماكن والوثائق خيالية بالكامل",
+    nav:{
+      dashboard:"لوحة القيادة", info:"معلومات عامة", victim:"الضحية", suspects:"المشتبه بهم",
+      witnesses:"الشهود", timeline:"الخط الزمني", scene:"مسرح الجريمة", plans:"مخططات الأماكن",
+      autopsy:"التشريح الطبي", forensics:"الشرطة العلمية", dna:"تحاليل الحمض النووي", blood:"تحاليل الدم",
+      ballistics:"الباليستيك", documents:"الوثائق", phones:"الهواتف", cameras:"الكاميرات",
+      bank:"البنك", internet:"الإنترنت", vehicles:"المركبات", objects:"أغراض معثور عليها",
+      lab:"المخبر", policeReports:"تقارير الشرطة", inspectorNotes:"ملاحظات المحققين",
+      clues:"الأدلة", contradictions:"التناقضات", redherrings:"مسارات مضللة",
+      accusation:"صياغة الاتهام"
+    },
+    misc:{
+      caseFile:"رقم الملف", status:"الحالة", inProgress:"قيد التحقيق",
+      timeSpent:"الوقت المستغرق", cluesViewed:"الأدلة المطّلع عليها", progress:"التقدم",
+      openCase:"فتح الملف", back:"رجوع", close:"إغلاق", zoom:"تكبير", rotate:"تدوير",
+      fullscreen:"ملء الشاشة", reset:"إعادة تعيين", viewDetails:"عرض التفاصيل",
+      trueClue:"دليل مؤكد", falseClue:"دليل خاطئ", misleadingClue:"دليل مضلل", hiddenClue:"تفصيل مخفي",
+      discovered:"تم اكتشافه", notDiscovered:"لم يُكتشف بعد", markDiscovered:"وضع علامة كمكتشف",
+      searchNoResult:"لا توجد نتائج.", statementA:"الرواية أ", statementB:"الرواية ب",
+      submitAccusation:"تأكيد الاتهام", culprit:"المتهم المحدد", motive:"الدافع المعتمد",
+      weapon:"السلاح المعتمد", narrative:"سرد الأحداث (نظريتكم)", evidence:"الأدلة المعتمدة",
+      narrativePh:"صف سير الأحداث كما تتصورونه...",
+      finalScore:"النتيجة النهائية", correctionTitle:"التصحيح الرسمي", newInvestigation:"إعادة التحقيق",
+      reliability:"الموثوقية", source:"المصدر", statusOpen:"مفتوح", selectOption:"— اختر —",
+      sectionsVisited:"الأقسام المطّلع عليها"
+    }
+  }
+};
+let LANG = "fr";
+function t(path){
+  const parts = path.split(".");
+  let node = I18N[LANG];
+  for(const p of parts){ if(!node) return path; node = node[p]; }
+  return node || path;
+}
+
+/* ============================================================
+   DONNÉES DU DOSSIER — Affaire n°2025-0143-BJA
+   Toute ressemblance avec des personnes réelles est fortuite :
+   personnages, entreprises et documents entièrement fictifs.
+   ============================================================ */
+function ph(seed){
+  // génère une paire de couleurs déterministe à partir d'une chaîne (pour les vignettes "photo")
+  let h=0; for(let i=0;i<seed.length;i++){ h = (h*31 + seed.charCodeAt(i)) >>> 0; }
+  const hue1 = h % 360, hue2 = (h*7) % 360;
+  return { c1:`hsl(${hue1} 35% 22%)`, c2:`hsl(${hue2} 40% 10%)` };
+}
+
+const CASE = {
+  meta:{
+    id:"2025-0143-BJA", date:"15 Mars 2025", heure:"07:42 (constat)",
+    ville:"Béjaïa", commune:"Ihaddaden", wilaya:"Béjaïa (06)",
+    nature:"Homicide volontaire — coups mortels, vol simulé",
+    etat:"En cours d'instruction — juge d'instruction: M. R. Aberkane, Tribunal de Béjaïa",
+    responsable:"Commissaire Yasmine Kaddour — Sûreté de Wilaya de Béjaïa, Brigade criminelle"
+  },
+  victim:{
+    nom:"Boudiaf", prenom:"Yacine", age:47,
+    profession:"Gérant de BOUDIAF TRADING SARL (import de pièces détachées industrielles)",
+    adresse:"Villa n°12, Lotissement Les Oliviers, Ihaddaden, Béjaïa",
+    situationFamiliale:"Marié à Nadia Boudiaf (44 ans) ; deux enfants : Sofiane (19 ans, étudiant à Alger) et Lina (15 ans)",
+    historiqueMedical:"Hypertension artérielle traitée (Amlodipine) ; aucune hospitalisation récente ; bilan sanguin de janvier 2025 normal hors tension",
+    antecedents:"Aucune condamnation. Une plainte pour litige commercial déposée contre lui en 2019 (fournisseur oranais) classée sans suite après accord amiable.",
+    relations:"Épouse Nadia Boudiaf ; associé et ami d'enfance Farid Meziane (40% des parts de la SARL) ; ancien magasinier Karim Slimani (licencié en janvier 2025) ; relation extra-conjugale avec Amel Cherfaoui, comptable indépendante",
+    telephone:"0555 21 43 08",
+    habitudes:"Joue au golf le samedi matin au Golf Club de Béjaïa ; dîne souvent avec des partenaires commerciaux ; connu pour travailler tard dans son bureau à domicile, parfois jusqu'à 2h du matin ; insomniaque depuis plusieurs années",
+    reseaux:"Facebook peu actif (dernière publication : photo de famille, 2 mars 2025) ; LinkedIn actif, nombreux contacts fournisseurs en Chine et en Turquie",
+    bio:"Yacine Boudiaf a fondé BOUDIAF TRADING SARL en 2008 avec son ami d'enfance Farid Meziane, après plusieurs années passées comme cadre commercial dans une entreprise publique. L'entreprise, spécialisée dans l'importation de pièces détachées pour machines industrielles, a connu une forte croissance entre 2015 et 2022, employant jusqu'à 14 personnes. Depuis 2023, plusieurs clients se plaignaient de retards de livraison et la trésorerie de la société montrait des signes de tension que Yacine attribuait à la conjoncture. Discret sur ses affaires personnelles, il tenait un agenda papier et un agenda numérique séparés — habitude qui s'avère cruciale pour l'enquête. Ses proches le décrivent comme un homme méthodique, parfois cassant en affaires, très attaché à la réputation de son entreprise."
+  },
+  suspects:[
+    {
+      id:"S1", nom:"Boudiaf", prenom:"Nadia", age:44, profession:"Pharmacienne, officine à Ihaddaden",
+      adresse:"Villa n°12, Lotissement Les Oliviers, Ihaddaden, Béjaïa (domicile conjugal)",
+      telephone:"0661 47 82 19",
+      situationFinanciere:"Revenus stables (officine), bénéficiaire d'une police d'assurance-vie contractée par Yacine en 2021 (12 000 000 DA)",
+      casier:"Néant",
+      relationVictime:"Épouse depuis 1999. Couple décrit comme stable par l'entourage, mais dispute connue courant février au sujet des horaires de travail de Yacine.",
+      historique:"Aucun antécédent. A signalé elle-même la découverte du corps par la femme de ménage.",
+      emploi:"Titulaire d'une officine ouverte en 2012, activité indépendante de celle de son mari.",
+      bio:"Nadia Boudiaf tient une pharmacie très fréquentée du quartier depuis treize ans. Voisins et employés la décrivent comme quelqu'un de réservé mais chaleureux avec la clientèle. Elle affirme avoir passé la nuit du drame à Alger, chez sa sœur, pour un rendez-vous médical prévu le lendemain matin.",
+      comportement:"Calme lors des premières auditions, effondrée à l'annonce officielle. Coopérative, remet spontanément son téléphone aux enquêteurs.",
+      mobile:"Bénéficiaire de l'assurance-vie ; tensions conjugales rapportées par une amie proche.",
+      alibi:"Déclare avoir dormi chez sa sœur Yasmina Rahmani, rue des Frères Bouadou, Alger, du 14 mars 20h au 15 mars 9h.",
+      declarations:[
+        "« Je suis partie à Alger le vendredi après-midi, j'avais un rendez-vous chez le cardiologue le samedi matin. »",
+        "« Yacine travaillait tard ce soir-là, comme souvent. Je l'ai eu au téléphone vers 22h30, tout allait bien. »",
+        "« Je ne savais rien des soucis financiers de l'entreprise, il ne m'en parlait jamais. »"
+      ],
+      contradictions:["Le rendez-vous cardiologique n'est confirmé par aucun document dans un premier temps (voir Contradictions C-04)."]
+    },
+    {
+      id:"S2", nom:"Meziane", prenom:"Farid", age:48, profession:"Co-gérant de BOUDIAF TRADING SARL (40% des parts)",
+      adresse:"Cité El Hidhab, Bt B3, Béjaïa",
+      telephone:"0770 15 62 44",
+      situationFinanciere:"Difficultés financières personnelles depuis 2023 (crédit immobilier, dettes de jeu évoquées par un témoin) ; plusieurs virements suspects identifiés depuis un compte secondaire de la SARL vers un compte personnel",
+      casier:"Néant officiellement, mais mis en cause dans un différend commercial non judiciarisé en 2016",
+      relationVictime:"Associé et ami d'enfance depuis l'école primaire à Béjaïa ; relation professionnelle tendue depuis 18 mois",
+      historique:"A cogéré l'entreprise depuis sa création. Chargé notamment des comptes fournisseurs et de la trésorerie.",
+      emploi:"Co-gérant à plein temps, signataire du compte bancaire professionnel secondaire.",
+      bio:"Farid Meziane et Yacine Boudiaf se connaissent depuis l'enfance. Farid s'est progressivement occupé de la gestion financière de l'entreprise, laissant à Yacine le volet commercial. Des employés rapportent des échanges de plus en plus tendus entre les deux hommes depuis fin 2024, portant selon eux sur « des chiffres qui ne correspondaient pas ». Farid dément fermement toute dispute grave.",
+      comportement:"Nerveux lors de la première audition, change plusieurs fois de version concernant ses déplacements de la soirée. Refuse dans un premier temps de communiquer le détail de ses comptes personnels.",
+      mobile:"Détournement de fonds suspecté au sein de la SARL ; Yacine aurait découvert les malversations quelques jours avant sa mort et programmé une réunion « urgente, comptes » (voir Agenda, Documents D-03).",
+      alibi:"Déclare être resté chez lui toute la soirée du 14 mars, seul, sans témoin.",
+      declarations:[
+        "« Je n'ai pas remis les pieds dans son bureau depuis des semaines. »",
+        "« Je suis rentré chez moi vers 19h et je ne suis pas ressorti. »",
+        "« Il n'y avait aucune dispute entre nous, juste les tracas habituels d'une PME. »"
+      ],
+      contradictions:["Le registre d'entrée de la villa mentionne son passage le 10 mars (voir C-01).","Sa borne téléphonique le situe à proximité de la villa au moment des faits, alors qu'il affirme être resté chez lui (voir C-02)."]
+    },
+    {
+      id:"S3", nom:"Slimani", prenom:"Karim", age:33, profession:"Sans emploi depuis janvier 2025 (ex-magasinier chez BOUDIAF TRADING)",
+      adresse:"Cité 200 Logements, Béjaïa",
+      telephone:"0555 90 27 71",
+      situationFinanciere:"Précaire depuis son licenciement ; allocation chômage ; dettes signalées auprès de commerçants du quartier",
+      casier:"Une condamnation en 2015 pour vol simple (peine avec sursis)",
+      relationVictime:"Ancien employé, licencié par Yacine Boudiaf en janvier 2025 pour vols présumés de pièces détachées en stock",
+      historique:"A travaillé six ans dans l'entreprise. Licenciement contesté verbalement, altercation publique rapportée devant les locaux de la société le 3 février 2025.",
+      emploi:"Sans emploi depuis le licenciement ; entretiens d'embauche infructueux selon ses dires.",
+      bio:"Karim Slimani a été licencié après la découverte d'un écart de stock important. Il conteste toute responsabilité et affirme avoir été « fait bouc émissaire ». Des voisins le décrivent comme quelqu'un d'impulsif mais pas violent. Il a été vu à plusieurs reprises rôdant près de l'entreprise après son licenciement.",
+      comportement:"Agressif verbalement lors de la convocation, revendique son innocence avec véhémence, évoque un « règlement de comptes » orchestré selon lui par Farid Meziane pour couvrir ses propres malversations.",
+      mobile:"Rancune liée au licenciement jugé injuste ; menaces proférées publiquement (« il va le regretter », rapporté par un employé).",
+      alibi:"Déclare avoir travaillé toute la nuit du 14 au 15 mars comme agent de sécurité intérimaire dans une station-service de la RN9, poste confirmé par badgeuse et collègue de nuit.",
+      declarations:[
+        "« Je n'ai jamais volé quoi que ce soit, c'est Farid qui truque les comptes depuis des années. »",
+        "« Le soir des faits j'étais à la station Naftal de la RN9, vous pouvez vérifier les caméras. »",
+        "« Oui j'étais en colère, mais de là à le tuer... jamais. »"
+      ],
+      contradictions:[]
+    },
+    {
+      id:"S4", nom:"Cherfaoui", prenom:"Amel", age:36, profession:"Comptable indépendante",
+      adresse:"Rue Ibn Khaldoun, Béjaïa centre",
+      telephone:"0662 33 08 54",
+      situationFinanciere:"Stable, plusieurs clients réguliers dont, jusqu'en 2024, BOUDIAF TRADING SARL",
+      casier:"Néant",
+      relationVictime:"Relation extra-conjugale entretenue depuis environ 14 mois, découverte partiellement par l'épouse en février 2025",
+      historique:"A cessé de facturer officiellement la SARL en septembre 2024 tout en continuant, selon des échanges retrouvés, à conseiller Yacine de manière informelle.",
+      emploi:"Comptable indépendante, plusieurs clients à Béjaïa et Tichy.",
+      bio:"Amel Cherfaoui a rencontré Yacine Boudiaf lors d'une mission de conseil comptable en 2023. Leur relation s'est prolongée en dehors du cadre professionnel. Des messages retrouvés évoquent des tensions récentes : Yacine aurait voulu mettre un terme à la relation, Amel aurait évoqué la possibilité de « tout dire à Nadia » si la relation cessait — élément que l'accusation pourrait interpréter comme une forme de pression, sans qu'aucune preuve de passage sur les lieux ne soit établie.",
+      comportement:"Bouleversée, coopérative, remet volontairement l'historique de ses échanges avec la victime.",
+      mobile:"Dispute sentimentale récente, message ambigu pouvant être lu comme une menace de chantage affectif.",
+      alibi:"Déclare avoir passé la soirée du 14 mars chez sa mère à Tichy (à 20 km de Béjaïa), confirmé par la mère et par une activité bancaire (paiement carte à Tichy à 21h12).",
+      declarations:[
+        "« Oui nous étions ensemble, mais je ne lui aurais jamais fait de mal. »",
+        "« Le dernier message que je lui ai envoyé disait juste que j'étais triste, pas une menace. »",
+        "« J'étais chez ma mère ce soir-là, elle peut le confirmer. »"
+      ],
+      contradictions:[]
+    }
+  ],
+  witnesses:[
+    {
+      id:"W1", nom:"Ouali Fatima", role:"Femme de ménage de la famille Boudiaf",
+      declaration:"« Je suis arrivée comme d'habitude à 7h30. La porte du bureau était entrouverte, ce qui n'est jamais le cas. J'ai trouvé Monsieur au sol. J'ai immédiatement appelé Madame puis les secours. »",
+      position:"Domicile de la victime", heure:"07:30 - 07:42",
+      fiabilite:"Élevée", contradictions:"Aucune", historique:"Emploi depuis 6 ans, aucun antécédent, très affectée par la découverte."
+    },
+    {
+      id:"W2", nom:"Hamdi Saïd", role:"Voisin (promeneur de chien)",
+      declaration:"« Vers 23h, j'ai vu une voiture grise garée un peu plus loin que d'habitude, près du portail de la villa. Je n'ai pas fait attention à la plaque. Elle n'était plus là quand je suis repassé vers minuit. »",
+      position:"Rue du Lotissement Les Oliviers", heure:"≈ 23:00 - 00:00",
+      fiabilite:"Moyenne (témoignage nocturne, éclairage faible)", contradictions:"Description du véhicule compatible avec plusieurs modèles gris courants à Béjaïa",
+      historique:"Aucun lien avec les parties, promène son chien quotidiennement dans le quartier."
+    },
+    {
+      id:"W3", nom:"Idir Rabah", role:"Chauffeur occasionnel de la société (livraisons)",
+      declaration:"« J'ai déposé Monsieur Boudiaf chez lui vers 19h45 après une réunion fournisseur à Akbou. Il m'a dit qu'il attendait encore quelqu'un le soir même pour ‘régler un problème de comptes'. »",
+      position:"Villa n°12, dépose", heure:"19:45",
+      fiabilite:"Élevée", contradictions:"Aucune, confirmé par le registre de livraison de la société",
+      historique:"Employé depuis 3 ans, aucun antécédent."
+    }
+  ],
+  timeline:[
+    {heure:"18:20", evt:"Fin de la réunion fournisseur à Akbou (confirmée par badge d'accès du site fournisseur).", src:"Registre fournisseur", fiable:true},
+    {heure:"19:45", evt:"Yacine Boudiaf déposé à son domicile par R. Idir.", src:"Témoin W3", fiable:true},
+    {heure:"20:10", evt:"Yacine envoie un SMS à Farid Meziane : « Passe ce soir, faut qu'on parle des comptes, c'est sérieux. »", src:"Relevé téléphonique", fiable:true},
+    {heure:"20:35", evt:"Farid Meziane répond : « Je suis chez moi, on peut voir ça demain. »", src:"Relevé téléphonique", fiable:true},
+    {heure:"21:12", evt:"Paiement par carte bancaire d'Amel Cherfaoui à Tichy (station-service).", src:"Relevé bancaire", fiable:true},
+    {heure:"22:30", evt:"Appel de 6 minutes entre Nadia et Yacine Boudiaf.", src:"Relevé téléphonique", fiable:true},
+    {heure:"≈23:00", evt:"Un véhicule gris est aperçu stationné près du portail de la villa.", src:"Témoin W2", fiable:false},
+    {heure:"23:41", evt:"Dernière activité sur l'ordinateur du bureau de la victime (document financier ouvert).", src:"Analyse informatique", fiable:true},
+    {heure:"23:52", evt:"Borne relais la plus proche de la villa enregistre une activité data sur le téléphone de Farid Meziane.", src:"Relevé téléphonique / antenne", fiable:true},
+    {heure:"≈00:00 - 00:30", evt:"Fenêtre estimée du décès selon température corporelle et lividités (voir Autopsie).", src:"Rapport d'autopsie", fiable:true},
+    {heure:"≈00:00", evt:"Le véhicule gris n'est plus visible selon le témoin.", src:"Témoin W2", fiable:false},
+    {heure:"07:30", evt:"Découverte du corps par la femme de ménage F. Ouali.", src:"Témoin W1", fiable:true},
+    {heure:"07:42", evt:"Arrivée des services de police et constat officiel.", src:"Rapport de police n°1", fiable:true}
+  ],
+  crimeScene:{
+    description:"Le corps de Yacine Boudiaf a été découvert dans son bureau au rez-de-chaussée de la villa familiale, situé à l'arrière de la maison avec un accès direct sur le jardin. La pièce présente des signes de désordre partiel : tiroirs ouverts, coffre-fort mural forcé mais vidé de son seul contenu visible (environ 380 000 DA en liquide et des documents), alors que des objets de valeur évidents (ordinateur portable, montre de luxe posée sur le bureau, bijoux de Madame Boudiaf dans une pièce adjacente) n'ont pas été touchés — élément incompatible avec un cambriolage classique.",
+    photos:[
+      {id:"P1", label:"Vue générale du bureau", note:"Désordre localisé autour du coffre et du bureau ; reste de la pièce en ordre."},
+      {id:"P2", label:"Coffre-fort mural forcé", note:"Traces d'arrachement à l'aide d'un outil non retrouvé sur place."},
+      {id:"P3", label:"Position du corps", note:"Décubitus dorsal, tête orientée vers la fenêtre, à 1,2 m du bureau."},
+      {id:"P4", label:"Trophée de golf renversé", note:"Trophée en bronze (cadeau du Golf Club de Béjaïa, 2022) retrouvé au sol, base tachée."},
+      {id:"P5", label:"Bureau et documents épars", note:"Dossier financier ouvert à l'écran de l'ordinateur, imprimé partiellement froissé au sol."},
+      {id:"P6", label:"Porte-fenêtre côté jardin", note:"Fermée de l'intérieur, aucune trace d'effraction extérieure."},
+      {id:"P7", label:"Fragment de tissu sous le bureau", note:"Petit fragment de tissu sombre, non identifié dans un premier temps (voir Détails cachés)."},
+      {id:"P8", label:"Tapis, traces de frottement", note:"Marques compatibles avec un déplacement du corps ou une lutte brève."},
+      {id:"P9", label:"Registre d'entrée du portail", note:"Cahier tenu par le gardien de nuit du lotissement, entrées manuscrites."},
+      {id:"P10", label:"Extérieur, portail principal", note:"Aucune trace de forçage sur le portail ni la porte d'entrée principale."}
+    ]
+  },
+  plans:{
+    description:"La villa comprend un rez-de-chaussée (salon, cuisine, bureau, garage) et un étage (chambres). Le bureau, lieu du drame, se situe en façade arrière avec un accès direct sur le jardin par une porte-fenêtre fermée de l'intérieur au moment des faits. Le portail principal du lotissement est surveillé par un gardien qui tient un registre manuscrit des entrées après 20h.",
+    pieces:[
+      {nom:"Bureau (scène de crime)", details:"Bureau en bois, coffre-fort mural, fauteuil renversé, porte-fenêtre côté jardin, trophée retrouvé à 1,4 m du corps."},
+      {nom:"Salon", details:"Aucune trace suspecte relevée."},
+      {nom:"Cuisine", details:"Verre unique non lavé dans l'évier — analysé (voir ADN)."},
+      {nom:"Garage", details:"Véhicule de la victime present, non déplacé ; second véhicule (celui de Nadia) absent, cohérent avec son déplacement déclaré à Alger."},
+      {nom:"Jardin / accès arrière", details:"Aucune empreinte de pas exploitable relevée en raison d'un arrosage automatique déclenché à 22h."}
+    ]
+  },
+  autopsy:{
+    cause:"Traumatisme crânien par choc violent porté avec un objet contondant lourd et anguleux, compatible avec le trophée de golf en bronze retrouvé sur les lieux.",
+    heureProbable:"Entre 23h45 et 00h35 le 15 mars 2025 (fourchette établie sur température corporelle, lividités et contenu gastrique).",
+    blessures:[
+      "Plaie contuse occipito-pariétale droite, unique, profonde (fracture enfoncée du crâne).",
+      "Hématome au niveau de l'avant-bras droit, compatible avec un geste de défense.",
+      "Absence de plaie par arme blanche ou par arme à feu."
+    ],
+    organes:"Aucune atteinte organique préexistante déterminante ; cœur et poumons sans particularité au-delà de l'hypertension connue.",
+    toxicologie:"Alcoolémie négative. Aucune substance stupéfiante détectée. Présence attendue d'Amlodipine (traitement habituel).",
+    temperature:"Température corporelle au constat (07:50) : 29,4°C, cohérente avec un décès survenu environ 7 à 8 heures plus tôt compte tenu de la température ambiante de la pièce (19°C).",
+    photos:[{id:"AU1", label:"Schéma de la lésion crânienne"},{id:"AU2", label:"Vue de l'hématome de défense, avant-bras droit"}]
+  },
+  forensics:{
+    fingerprints:[
+      {lieu:"Bureau, tiroirs", resultat:"Empreintes de la victime uniquement, partiellement effacées (port de gants suspecté sur certaines surfaces)."},
+      {lieu:"Base du trophée de golf", resultat:"Empreinte partielle exploitable, 6 points de comparaison — voir ADN/Empreintes pour rapprochement."},
+      {lieu:"Porte-fenêtre", resultat:"Empreintes de la victime et de la femme de ménage uniquement."},
+      {lieu:"Coffre-fort", resultat:"Traces d'outil, absence d'empreintes exploitables (probable port de gants)."}
+    ],
+    footprints:[{desc:"Aucune trace de semelle exploitable sur le tapis (fibres trop denses)."}],
+    tireTracks:[{desc:"Aucune trace de pneu relevée dans l'allée (sol dur) ; seul le témoignage W2 évoque un véhicule gris."}],
+    fibers:[{desc:"Fibre textile sombre (mélange laine/polyester) retrouvée sous le bureau, non compatible avec les vêtements de la victime ni de son épouse — voir Objets O-07."}],
+    hair:[{desc:"Deux cheveux courts et gris retrouvés sur le fauteuil, en cours de comparaison ADN."}],
+    saliva:[{desc:"Aucune trace de salive exploitable relevée sur les lieux."}],
+    blood:[{desc:"Projections de sang compatibles avec un choc unique, concentrées autour du point d'impact et du trophée — aucune trace de sang en dehors du bureau."}],
+    dna:[{desc:"Profil ADN partiel obtenu sur la base du trophée, en cours de comparaison avec les suspects (voir section ADN)."}]
+  },
+  dnaAnalysis:[
+    {echantillon:"Base du trophée (zone de préhension)", profil:"Profil partiel — 11 marqueurs exploitables", correspondance:"Compatible à 92% avec le profil de référence de Farid Meziane (prélèvement volontaire)", conclusion:"Forte probabilité de contact direct avec l'arme"},
+    {echantillon:"Cheveux retrouvés sur le fauteuil", profil:"Profil complet", correspondance:"Ne correspond à aucun des profils de référence des suspects ni de la victime", conclusion:"Origine indéterminée — pourrait être antérieure aux faits (femme de ménage exclue par profil)"},
+    {echantillon:"Verre retrouvé dans l'évier de la cuisine", profil:"Profil complet", correspondance:"Correspond au profil de la victime", conclusion:"Élément sans valeur probante directe"}
+  ],
+  bloodAnalysis:{
+    groupeVictime:"O+", repartition:"Toutes les traces de sang relevées sur la scène correspondent au groupe et au profil de la victime.",
+    compatibilite:"Aucune trace de sang appartenant à un tiers n'a été retrouvée, ce qui est cohérent avec un choc unique porté sans blessure en retour chez l'agresseur.",
+    rapport:"Le rapport du laboratoire régional de police scientifique d'Alger (réf. LAB-2025-0871) conclut à un événement bref et violent, sans lutte prolongée."
+  },
+  ballistics:{
+    applicable:false,
+    rapport:"Aucune arme à feu impliquée. Les analyses de routine (recherche de résidus de tir sur la victime et sur les lieux) sont revenues négatives, ce qui exclut formellement la piste d'une arme à feu et oriente définitivement vers une arme contondante — cohérent avec les constatations de l'autopsie."
+  },
+  documents:[
+    {id:"D-01", titre:"Carte d'identité nationale de la victime", desc:"RAS, pièce authentifiée."},
+    {id:"D-02", titre:"Registre d'entrée du gardien du lotissement (extrait mars 2025)", desc:"Mentionne le passage du véhicule de F. Meziane le 10 mars à 21h12, alors que celui-ci affirme ne pas être venu depuis « des semaines »."},
+    {id:"D-03", titre:"Agenda papier de la victime, page du 14 mars", desc:"Note manuscrite : « F.M. — urgent, comptes, CE SOIR. » Rendez-vous initialement prévu puis apparemment annulé sur l'agenda numérique (incohérence, voir Contradictions C-03)."},
+    {id:"D-04", titre:"Statuts de la SARL BOUDIAF TRADING", desc:"Confirme la répartition des parts : 60% Yacine Boudiaf, 40% Farid Meziane, Farid signataire du compte secondaire."},
+    {id:"D-05", titre:"Bilan comptable provisoire 2024 (version interne, non déposée)", desc:"Fait apparaître un écart de trésorerie de 6 200 000 DA non justifié par les documents officiels."},
+    {id:"D-06", titre:"Contrat d'assurance-vie", desc:"Souscrit en 2021 par Yacine Boudiaf au bénéfice de Nadia Boudiaf, montant 12 000 000 DA, clause standard (pas d'exclusion en cas de décès violent hors implication du bénéficiaire)."},
+    {id:"D-07", titre:"Facture de la station-service RN9 (nuit du 14 au 15 mars)", desc:"Badgeuse confirmant la présence de K. Slimani de 22h00 à 06h00."},
+    {id:"D-08", titre:"Ticket de paiement carte bancaire, Tichy", desc:"Paiement d'Amel Cherfaoui à 21h12, station-service La Corniche, Tichy."},
+    {id:"D-09", titre:"Attestation de rendez-vous médical, cardiologue Alger", desc:"Rendez-vous confirmé pour Nadia Boudiaf le 15 mars à 10h — document produit après relance des enquêteurs (voir C-04)."},
+    {id:"D-10", titre:"Contrat de bail du local professionnel BOUDIAF TRADING", desc:"RAS, sans lien direct."},
+    {id:"D-11", titre:"Lettre de licenciement de Karim Slimani", desc:"Motif : « écart de stock injustifié constaté lors de l'inventaire de décembre 2024 »."},
+    {id:"D-12", titre:"Relevé d'appels et SMS complet — 4 lignes (victime + 3 suspects)", desc:"Détail dans la section Téléphones."},
+    {id:"D-13", titre:"Rapport du gardien de nuit du lotissement", desc:"Confirme n'avoir vu aucun véhicule inconnu franchir le portail principal après 20h le 14 mars — ce qui suppose un accès par une entrée secondaire ou piétonne pour tout visiteur non enregistré."},
+    {id:"D-14", titre:"Relevé bancaire personnel de Farid Meziane", desc:"Fait apparaître plusieurs virements réguliers depuis le compte secondaire de la SARL, non justifiés par des dépenses professionnelles."},
+    {id:"D-15", titre:"Procès-verbal d'audition de Farid Meziane (1re audition)", desc:"Version initiale niant tout passage récent à la villa."}
+  ],
+  phones:{
+    victim:[
+      {date:"14/03",heure:"20:10",type:"SMS envoyé",contact:"Farid Meziane",detail:"« Passe ce soir, faut qu'on parle des comptes, c'est sérieux. »"},
+      {date:"14/03",heure:"20:35",type:"SMS reçu",contact:"Farid Meziane",detail:"« Je suis chez moi, on peut voir ça demain. »"},
+      {date:"14/03",heure:"20:41",type:"Appel émis (1min12)",contact:"Amel Cherfaoui",detail:"Appel bref, contenu inconnu."},
+      {date:"14/03",heure:"22:30",type:"Appel reçu (6min04)",contact:"Nadia Boudiaf",detail:"Appel confirmé par les deux parties."},
+      {date:"14/03",heure:"23:15",type:"Appel émis (0min48)",contact:"Farid Meziane",detail:"Non décroché selon le journal."},
+      {date:"14/03",heure:"23:41",type:"Activité — document ouvert",contact:"—",detail:"Dernière activité connue sur l'ordinateur du bureau."}
+    ],
+    farid:[
+      {date:"10/03",heure:"21:05",type:"Localisation (borne)",contact:"—",detail:"Borne compatible avec le quartier Ihaddaden."},
+      {date:"14/03",heure:"19:02",type:"Appel émis (2min21)",contact:"Fournisseur (Sétif)",detail:"Appel professionnel confirmé."},
+      {date:"14/03",heure:"20:35",type:"SMS envoyé",contact:"Yacine Boudiaf",detail:"« Je suis chez moi, on peut voir ça demain. »"},
+      {date:"14/03",heure:"21:47",type:"Appel émis (3min02)",contact:"Épouse de Farid Meziane",detail:"Confirme selon elle qu'il était « à la maison »."},
+      {date:"14/03",heure:"23:15",type:"Appel manqué",contact:"Yacine Boudiaf",detail:"Non décroché."},
+      {date:"14/03",heure:"23:52",type:"Activité data (4G)",contact:"—",detail:"Borne relais la plus proche de la villa Boudiaf — incompatible avec la version « resté chez moi »."},
+      {date:"15/03",heure:"08:14",type:"Appel émis (1min50)",contact:"Avocat de la famille",detail:"Appel passé peu après l'annonce du décès, avant convocation officielle."}
+    ],
+    karim:[
+      {date:"14/03",heure:"21:58",type:"Badgeuse entrée",contact:"Station RN9",detail:"Prise de poste confirmée."},
+      {date:"14/03",heure:"23:40",type:"Appel reçu (2min10)",contact:"Collègue de nuit",detail:"Confirme sa présence au poste."},
+      {date:"15/03",heure:"05:58",type:"Badgeuse sortie",contact:"Station RN9",detail:"Fin de poste confirmée."}
+    ],
+    amel:[
+      {date:"14/03",heure:"20:41",type:"Appel reçu (1min12)",contact:"Yacine Boudiaf",detail:"Appel bref, contenu inconnu."},
+      {date:"14/03",heure:"21:12",type:"Transaction carte",contact:"Station La Corniche, Tichy",detail:"Paiement carte confirmant sa localisation."},
+      {date:"13/03",heure:"22:03",type:"Message envoyé",contact:"Yacine Boudiaf",detail:"« Si tu arrêtes tout comme ça, je ne sais pas ce que je ferai, peut-être que je dirai tout à Nadia. »"}
+    ]
+  },
+  cameras:[
+    {id:"CAM-1", lieu:"Portail principal du lotissement", heure:"20:00 - 06:00", resultat:"Aucun véhicule non identifié enregistré après 20h — seuls les véhicules des résidents connus apparaissent."},
+    {id:"CAM-2", lieu:"Station-service RN9 (extérieur)", heure:"21:58 - 06:02", resultat:"Confirme la présence continue du véhicule et de la silhouette de K. Slimani."},
+    {id:"CAM-3", lieu:"Station La Corniche, Tichy", heure:"21:10 - 21:16", resultat:"Confirme la présence d'A. Cherfaoui au moment du paiement carte."},
+    {id:"CAM-4", lieu:"Carrefour Ihaddaden (voie publique, à 400m de la villa)", heure:"23:40 - 23:58", resultat:"Un véhicule berline gris foncé, modèle compatible avec celui de Farid Meziane, franchit le carrefour à 23:44 puis repasse en sens inverse à 23:57. Plaque non lisible (résolution insuffisante)."}
+  ],
+  bank:{
+    victim:[
+      {date:"01/03",lib:"Virement fournisseur (Chine)",montant:"-1 240 000 DA"},
+      {date:"05/03",lib:"Encaissement client (Sétif)",montant:"+860 000 DA"},
+      {date:"08/03",lib:"Retrait espèces",montant:"-150 000 DA"},
+      {date:"12/03",lib:"Virement interne société → compte secondaire",montant:"-400 000 DA"}
+    ],
+    farid:[
+      {date:"02/02",lib:"Virement compte secondaire SARL → compte personnel",montant:"+280 000 DA"},
+      {date:"14/02",lib:"Virement compte secondaire SARL → compte personnel",montant:"+310 000 DA"},
+      {date:"01/03",lib:"Virement compte secondaire SARL → compte personnel",montant:"+295 000 DA"},
+      {date:"09/03",lib:"Remboursement crédit immobilier",montant:"-180 000 DA"},
+      {date:"11/03",lib:"Retrait espèces important",montant:"-220 000 DA"},
+      {date:"13/03",lib:"Virement compte secondaire SARL → compte personnel",montant:"+340 000 DA"}
+    ]
+  },
+  internet:[
+    {date:"11/03",type:"Recherche web (ordinateur bureau victime)",detail:"« comment prouver un détournement de fonds associé Algérie »"},
+    {date:"12/03",type:"Email envoyé (victime → cabinet comptable externe)",detail:"Demande de contre-audit discret des comptes de la SARL."},
+    {date:"13/03",type:"Recherche web (téléphone Farid Meziane)",detail:"« délai prescription abus de confiance Algérie »"},
+    {date:"14/03",type:"Email reçu (victime, cabinet comptable externe, 18h02)",detail:"Confirmation d'un écart de trésorerie de plus de 6 millions DA — pièce jointe consultée à 23:41."}
+  ],
+  vehicles:[
+    {proprietaire:"Yacine Boudiaf", modele:"Peugeot 508 grise", plaque:"06584-115-06", controle:"À jour", note:"Retrouvé au garage, non déplacé la nuit des faits."},
+    {proprietaire:"Nadia Boudiaf", modele:"Renault Clio blanche", plaque:"06217-330-06", controle:"À jour", note:"Absente du domicile, cohérent avec le déplacement déclaré à Alger (badges péage confirmés)."},
+    {proprietaire:"Farid Meziane", modele:"Volkswagen Passat gris foncé", plaque:"06903-221-06", controle:"À jour", note:"Modèle compatible avec le véhicule filmé par CAM-4 à 23:44 et 23:57."},
+    {proprietaire:"Karim Slimani", modele:"Renault Symbol beige", plaque:"06044-556-06", controle:"À jour", note:"Sans lien avec les déplacements de la nuit des faits (poste de nuit confirmé)."}
+  ],
+  objects:[
+    {id:"O-01", nom:"Trophée de golf en bronze", lieu:"Sol du bureau, à 1,4m du corps", analyse:"Arme du crime présumée — empreinte partielle et trace ADN compatibles avec F. Meziane."},
+    {id:"O-02", nom:"Coffre-fort mural forcé", lieu:"Bureau, mur nord", analyse:"Contenu manquant : espèces et documents ; traces d'outil non retrouvé."},
+    {id:"O-03", nom:"Ordinateur portable de la victime", lieu:"Bureau", analyse:"Dernier document ouvert : audit financier externe, consulté à 23:41."},
+    {id:"O-04", nom:"Agenda papier", lieu:"Tiroir du bureau", analyse:"Confirme la note manuscrite du 14 mars (voir D-03)."},
+    {id:"O-05", nom:"Téléphone de la victime", lieu:"Table basse du salon", analyse:"Exploité pour le relevé d'appels/SMS."},
+    {id:"O-06", nom:"Verre unique dans l'évier", lieu:"Cuisine", analyse:"Empreintes et ADN de la victime uniquement."},
+    {id:"O-07", nom:"Fragment de tissu sombre", lieu:"Sous le bureau", analyse:"Fibre laine/polyester ; comparaison avec la garde-robe de F. Meziane en cours — une veste correspondante manque à son domicile selon la perquisition."},
+    {id:"O-08", nom:"Registre du gardien du lotissement", lieu:"Loge du gardien", analyse:"Confirme le passage antérieur de F. Meziane le 10 mars (voir D-02)."},
+    {id:"O-09", nom:"Montre de luxe posée sur le bureau", lieu:"Bureau", analyse:"Non dérobée — incohérent avec l'hypothèse du simple cambriolage."},
+    {id:"O-10", nom:"Bijoux de Nadia Boudiaf", lieu:"Chambre à l'étage", analyse:"Non touchés — renforce l'hypothèse d'une mise en scène du vol."}
+  ],
+  lab:[
+    {ref:"LAB-2025-0865", titre:"Rapport dactyloscopique (empreintes)", conclusion:"Empreinte partielle sur le trophée compatible à 6 points avec F. Meziane ; analyse complémentaire recommandée avant valeur probante définitive."},
+    {ref:"LAB-2025-0871", titre:"Rapport hématologique", conclusion:"Choc unique, absence de sang étranger à la victime, cohérent avec un événement bref."},
+    {ref:"LAB-2025-0879", titre:"Rapport toxicologique", conclusion:"Absence d'alcool et de stupéfiants chez la victime."},
+    {ref:"LAB-2025-0884", titre:"Rapport fibres textiles", conclusion:"Fragment retrouvé sous le bureau compatible avec un vêtement de type veste en laine mélangée ; comparaison en cours."},
+    {ref:"LAB-2025-0891", titre:"Rapport informatique (ordinateur de la victime)", conclusion:"Confirme l'horodatage de la dernière consultation de document à 23:41, aucune trace d'intrusion externe."}
+  ],
+  policeReports:[
+    {titre:"Rapport n°1 — Constat initial (15/03, 08h15)", auteur:"Brigadier-chef A. Ziani", contenu:"Description des lieux au moment de la découverte, premières constatations, mise en place du périmètre de sécurité."},
+    {titre:"Rapport n°2 — Auditions préliminaires (15-16/03)", auteur:"Inspecteur H. Belkacem", contenu:"Synthèse des premières auditions de l'épouse, du gardien, de la femme de ménage."},
+    {titre:"Rapport n°3 — Exploitation téléphonique et bancaire (18-22/03)", auteur:"Brigade financière", contenu:"Analyse des relevés d'appels et de comptes, mise en évidence des virements suspects vers le compte personnel de F. Meziane."},
+    {titre:"Rapport n°4 — Synthèse intermédiaire", auteur:"Commissaire Y. Kaddour", contenu:"Priorise la piste de l'associé sur la base des éléments financiers, téléphoniques et de la caméra CAM-4, sans écarter formellement les autres hypothèses tant que l'ADN n'est pas confirmé à 100%."}
+  ],
+  inspectorNotes:[
+    {auteur:"Inspecteur H. Belkacem", note:"La mise en scène du vol est trop sélective : un vrai cambrioleur n'aurait pas laissé une montre de luxe posée bien en évidence. Cela pointe vers quelqu'un qui connaissait les lieux et qui avait un autre objectif que le vol."},
+    {auteur:"Inspecteur H. Belkacem", note:"Le message d'Amel Cherfaoui du 13 mars est ambigu mais ne constitue pas en soi une preuve de passage sur les lieux ni d'intention de nuire physiquement — à traiter avec prudence pour éviter une fausse piste."},
+    {auteur:"Commissaire Y. Kaddour", note:"L'incohérence entre le registre du gardien (aucun véhicule inconnu après 20h) et le témoignage W2 (véhicule gris vu vers 23h) suggère que l'auteur des faits, s'il est extérieur, connaissait une voie d'accès secondaire — ou que le témoignage W2 est peu fiable et concerne en réalité un résident.",},
+    {auteur:"Commissaire Y. Kaddour", note:"Prudence sur l'empreinte partielle du trophée : 6 points de correspondance est significatif mais non absolu selon les standards du laboratoire. Le faisceau d'indices (téléphonie, banque, caméra CAM-4, fibre textile, mobile financier, agenda) doit être apprécié dans son ensemble."}
+  ],
+  clues:[
+    {id:"C1", type:"true", titre:"SMS de la victime à F. Meziane (20h10)", desc:"Convocation explicite le soir même pour « parler des comptes »."},
+    {id:"C2", type:"true", titre:"Borne téléphonique de F. Meziane à 23h52", desc:"Localisation incompatible avec sa déclaration « resté chez moi toute la soirée »."},
+    {id:"C3", type:"true", titre:"Empreinte partielle sur le trophée", desc:"6 points de correspondance avec F. Meziane."},
+    {id:"C4", type:"true", titre:"Virements réguliers vers le compte personnel de F. Meziane", desc:"Pattern mensuel suspect sur trois mois, non justifié professionnellement."},
+    {id:"C5", type:"true", titre:"Note d'agenda « F.M — urgent, comptes »", desc:"Rédigée par la victime le jour des faits."},
+    {id:"C6", type:"true", titre:"Caméra CAM-4 — véhicule compatible à 23h44 et 23h57", desc:"Passage puis repassage en sens inverse au carrefour proche de la villa."},
+    {id:"C7", type:"true", titre:"Fragment de tissu sous le bureau", desc:"Compatible avec une veste manquante chez F. Meziane."},
+    {id:"C8", type:"true", titre:"Objets de valeur non dérobés", desc:"Montre de luxe et bijoux intacts — le vol semble mis en scène."},
+    {id:"C9", type:"false", titre:"Présence du véhicule gris signalée par le témoin W2", desc:"Fiabilité moyenne — témoignage nocturne non corroboré par les caméras du portail principal."},
+    {id:"C10", type:"misleading", titre:"Bénéfice de l'assurance-vie pour Nadia Boudiaf", desc:"Motif financier réel mais alibi solide (déplacement à Alger, badges de péage, absence de son véhicule)."},
+    {id:"C11", type:"misleading", titre:"Message ambigu d'Amel Cherfaoui (13 mars)", desc:"Peut être lu comme une menace mais alibi solide (paiement carte et caméra à Tichy)."},
+    {id:"C12", type:"misleading", titre:"Menaces publiques de Karim Slimani", desc:"Rancune réelle et documentée mais alibi verrouillé par badgeuse et caméra de la station RN9."},
+    {id:"C13", type:"false", titre:"Coffre-fort forcé", desc:"Laisse croire à un cambriolage, mais sélectivité du vol contredit cette thèse."},
+    {id:"C14", type:"true", titre:"Registre du gardien — passage de F. Meziane le 10 mars", desc:"Contredit sa déclaration de ne pas être venu « depuis des semaines »."},
+    {id:"C15", type:"true", titre:"Email de contre-audit externe consulté à 23h41 par la victime", desc:"Confirme que la victime consultait activement les preuves du détournement juste avant sa mort."},
+    {id:"C16", type:"hidden", titre:"Recherche web « délai prescription abus de confiance » sur le téléphone de F. Meziane", desc:"Recherche effectuée le 13 mars, révélatrice d'une inquiétude juridique en amont des faits.", cache:true},
+    {id:"C17", type:"hidden", titre:"Perquisition — veste manquante au domicile de F. Meziane", desc:"Aucune veste correspondant à la fibre O-07 n'a été retrouvée lors de la perquisition.", cache:true},
+    {id:"C18", type:"hidden", titre:"Appel manqué de F. Meziane à Yacine à 23h15", desc:"Tentative d'appel juste avant la fenêtre de décès estimée, non mentionnée spontanément lors de la première audition.", cache:true}
+  ],
+  redHerrings:[
+    {titre:"L'épouse et l'assurance-vie", explication:"Un mobile financier classique existe, mais l'alibi de Nadia Boudiaf est corroboré par plusieurs sources indépendantes (badges de péage, témoignage de sa sœur, absence de son véhicule au domicile)."},
+    {titre:"La maîtresse et le chantage affectif supposé", explication:"Le message du 13 mars peut sembler menaçant hors contexte, mais l'alibi géographique d'Amel Cherfaoui est solide (paiement carte + vidéosurveillance à Tichy, à 20km)."},
+    {titre:"L'employé licencié et sa colère publique", explication:"Mobile de vengeance crédible et documenté, mais alibi verrouillé par badgeuse et vidéosurveillance sur toute la plage horaire du décès."},
+    {titre:"Le cambriolage qui aurait mal tourné", explication:"Le coffre forcé oriente naturellement vers cette thèse, mais la sélectivité du vol (objets de valeur évidents non touchés) et l'absence de toute effraction extérieure la rendent peu crédible."}
+  ],
+  contradictions:[
+    {id:"C-01", titre:"Passage de F. Meziane le 10 mars", a:{label:"Déclaration de F. Meziane",texte:"« Je n'ai pas remis les pieds dans son bureau depuis des semaines. »"}, b:{label:"Registre du gardien (D-02)",texte:"Passage du véhicule de F. Meziane enregistré le 10 mars à 21h12."}},
+    {id:"C-02", titre:"Localisation de F. Meziane la nuit des faits", a:{label:"Déclaration de F. Meziane",texte:"« Je suis rentré chez moi vers 19h et je ne suis pas ressorti. »"}, b:{label:"Données téléphoniques",texte:"Activité data à 23h52 sur une borne proche de la villa Boudiaf ; véhicule compatible filmé par CAM-4 à 23h44 et 23h57."}},
+    {id:"C-03", titre:"Réunion « urgent, comptes » du 14 mars", a:{label:"Agenda papier (D-03)",texte:"Rendez-vous noté « F.M — urgent, comptes, CE SOIR »."}, b:{label:"Agenda numérique de la victime",texte:"Le rendez-vous correspondant apparaît annulé — sans que l'on sache qui a procédé à cette modification ni quand exactement."}},
+    {id:"C-04", titre:"Rendez-vous médical de Nadia Boudiaf", a:{label:"Déclaration initiale",texte:"« J'avais un rendez-vous chez le cardiologue le samedi matin. »"}, b:{label:"Document produit tardivement (D-09)",texte:"L'attestation de rendez-vous n'a été fournie qu'après relance des enquêteurs, plusieurs jours après la première audition."}},
+    {id:"C-05", titre:"Témoignage du véhicule gris", a:{label:"Témoin W2",texte:"Véhicule gris aperçu près du portail vers 23h, disparu vers minuit."}, b:{label:"Vidéosurveillance du portail principal (CAM-1)",texte:"Aucun véhicule non identifié enregistré au portail après 20h."}}
+  ],
+  solution:{
+    coupableId:"S2",
+    mobile:"Farid Meziane détournait depuis plusieurs mois des fonds de la SARL via le compte secondaire dont il était signataire. Yacine Boudiaf, alerté par des écarts de trésorerie, a commandé un contre-audit externe dont les conclusions — un détournement de plus de 6 millions de DA — lui sont parvenues le 14 mars en fin de journée. Il a immédiatement convoqué Farid le soir même pour s'expliquer. Craignant l'exposition judiciaire et la rupture de leur société, Farid s'est rendu à la villa, une dispute a éclaté, et il a frappé Yacine avec le trophée de golf posé sur le bureau, avant de maquiller les lieux en cambriolage.",
+    arme:"Trophée de golf en bronze (objet O-01), présent sur le bureau de la victime.",
+    keyClues:["C1","C2","C3","C4","C5","C6","C7","C14","C15","C16","C17","C18"]
+  }
+};
+
+/* Générateur d'IDs à plat pour la recherche globale */
+function buildSearchIndex(){
+  const idx = [];
+  const push=(sec,label,text)=>idx.push({sec,label,text:(label+" "+text).toLowerCase()});
+  push("victim", CASE.victim.nom+" "+CASE.victim.prenom, CASE.victim.bio);
+  CASE.suspects.forEach(s=>push("suspects", s.prenom+" "+s.nom, s.bio+" "+s.mobile+" "+s.alibi));
+  CASE.witnesses.forEach(w=>push("witnesses", w.nom, w.declaration));
+  CASE.documents.forEach(d=>push("documents", d.titre, d.desc));
+  CASE.objects.forEach(o=>push("objects", o.nom, o.analyse));
+  CASE.clues.forEach(c=>push("clues", c.titre, c.desc));
+  CASE.crimeScene.photos.forEach(p=>push("scene", p.label, p.note));
+  return idx;
+}
+let SEARCH_INDEX = [];
+
+/* ============================================================
+   ÉTAT DE JEU
+   ============================================================ */
+const STATE = {
+  currentSection:"dashboard",
+  startTime:Date.now(),
+  cluesViewed:new Set(),
+  sectionsVisited:new Set(),
+  discoveredHidden:new Set(),
+  accusationDone:false,
+  lastScore:null
+};
+
+const SECTIONS = [
+  {key:"dashboard", ic:"🏠"},
+  {key:"info", ic:"🗂️"},
+  {key:"victim", ic:"🧍"},
+  {key:"suspects", ic:"🕵️"},
+  {key:"witnesses", ic:"💬"},
+  {key:"timeline", ic:"⏳"},
+  {key:"scene", ic:"📸"},
+  {key:"plans", ic:"🗺️"},
+  {key:"autopsy", ic:"🧬"},
+  {key:"forensics", ic:"🔬"},
+  {key:"dna", ic:"🧫"},
+  {key:"blood", ic:"🩸"},
+  {key:"ballistics", ic:"🎯"},
+  {key:"documents", ic:"📄"},
+  {key:"phones", ic:"📱"},
+  {key:"cameras", ic:"🎥"},
+  {key:"bank", ic:"🏦"},
+  {key:"internet", ic:"🌐"},
+  {key:"vehicles", ic:"🚗"},
+  {key:"objects", ic:"📦"},
+  {key:"lab", ic:"🧪"},
+  {key:"policeReports", ic:"📝"},
+  {key:"inspectorNotes", ic:"🗒️"},
+  {key:"clues", ic:"🔎"},
+  {key:"contradictions", ic:"⚠️"},
+  {key:"redherrings", ic:"🚫"},
+  {key:"accusation", ic:"⚖️"}
+];
+
+/* ============================================================
+   UTILITAIRES DE RENDU
+   ============================================================ */
+function el(html){ const d=document.createElement("div"); d.innerHTML=html.trim(); return d.firstElementChild; }
+function esc(s){ return (s||"").toString().replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function photoDiv(label, seed, big){
+  const c = ph(seed);
+  return `<div class="photo-ph" style="--c1:${c.c1};--c2:${c.c2}" onclick="App.openViewer('${esc(label)}','${esc(seed)}')"><span class="lbl">${esc(label)}</span></div>`;
+}
+function personAvatar(name,seed){
+  const c = ph(seed);
+  const initials = name.split(" ").map(x=>x[0]).slice(0,2).join("").toUpperCase();
+  return `<div class="person-photo" style="--c1:${c.c1};--c2:${c.c2}">${initials}</div>`;
+}
+function markClue(id){ STATE.cluesViewed.add(id); updateChips(); }
+function updateChips(){
+  document.getElementById("cluesVal").textContent = STATE.cluesViewed.size;
+}
+function fmtClock(ms){
+  const s = Math.floor(ms/1000);
+  const m = Math.floor(s/60).toString().padStart(2,"0");
+  const ss = (s%60).toString().padStart(2,"0");
+  return m+":"+ss;
+}
+function progressPct(){
+  return Math.round((STATE.sectionsVisited.size / (SECTIONS.length-1)) * 100);
+}
+
+/* ============================================================
+   RENDU DES SECTIONS
+   ============================================================ */
+const Renderer = {
+  dashboard(){
+    const pct = progressPct();
+    return `
+    <div class="dashboard-hero">
+      <span class="badge red">${esc(CASE.meta.nature)}</span>
+      <h1>${esc(t("misc.caseFile"))} ${esc(CASE.meta.id)}</h1>
+      <p>Dossier ouvert le ${esc(CASE.meta.date)} à ${esc(CASE.meta.heure)} — ${esc(CASE.meta.commune)}, ${esc(CASE.meta.ville)}, ${esc(CASE.meta.wilaya)}.<br>
+      Responsable : ${esc(CASE.meta.responsable)}.</p>
+      <div class="stat-strip">
+        <div class="stat-pill"><b id="dashClock">00:00</b><span>${esc(t("misc.timeSpent"))}</span></div>
+        <div class="stat-pill"><b>${STATE.cluesViewed.size}</b><span>${esc(t("misc.cluesViewed"))}</span></div>
+        <div class="stat-pill"><b>${pct}%</b><span>${esc(t("misc.progress"))}</span></div>
+        <div class="stat-pill"><b>${STATE.sectionsVisited.size}/${SECTIONS.length-1}</b><span>${esc(t("misc.sectionsVisited"))}</span></div>
+      </div>
+    </div>
+    <div class="case-card">
+      <div class="case-thumb">🗃️</div>
+      <div style="flex:1;min-width:220px;">
+        <div class="badge gold" style="margin-bottom:10px;">${esc(t("misc.statusOpen"))}</div>
+        <h3 style="margin:0 0 6px;font-size:18px;">Homicide de Yacine Boudiaf — Villa Les Oliviers, Ihaddaden</h3>
+        <p style="color:var(--muted);font-size:13px;line-height:1.7;max-width:700px;">
+          Un chef d'entreprise est retrouvé mort à son domicile, victime d'un coup porté à l'aide d'un objet contondant.
+          Le cambriolage apparent masque-t-il un tout autre mobile ? Explorez l'intégralité du dossier : victime, suspects,
+          témoins, scène de crime, police scientifique, téléphonie, banque et bien plus — puis formulez votre accusation.
+        </p>
+        <div class="tag-list">
+          <span class="badge">${CASE.suspects.length} suspects</span>
+          <span class="badge">${CASE.witnesses.length} témoins</span>
+          <span class="badge">${CASE.clues.length} indices</span>
+          <span class="badge">${CASE.documents.length} documents</span>
+          <span class="badge">${CASE.contradictions.length} contradictions</span>
+        </div>
+        <div style="margin-top:16px;">
+          <button class="btn primary" onclick="App.goto('info')">${esc(t("misc.openCase"))} →</button>
+        </div>
+      </div>
+    </div>
+    <div class="progress-bar" style="margin-top:22px;"><i style="width:${pct}%"></i></div>
+    `;
+  },
+
+  info(){
+    const m = CASE.meta;
+    return sectionWrap("info", `
+      <div class="grid grid-2">
+        <div class="card">
+          <h3>Fiche administrative</h3>
+          <div class="field"><span>${t("misc.caseFile")}</span><span>${esc(m.id)}</span></div>
+          <div class="field"><span>Date</span><span>${esc(m.date)}</span></div>
+          <div class="field"><span>Heure</span><span>${esc(m.heure)}</span></div>
+          <div class="field"><span>Ville</span><span>${esc(m.ville)}</span></div>
+          <div class="field"><span>Commune</span><span>${esc(m.commune)}</span></div>
+          <div class="field"><span>Wilaya</span><span>${esc(m.wilaya)}</span></div>
+        </div>
+        <div class="card">
+          <h3>Suivi de la procédure</h3>
+          <div class="field"><span>Nature</span><span>${esc(m.nature)}</span></div>
+          <div class="field"><span>${t("misc.status")}</span><span>${esc(m.etat)}</span></div>
+          <div class="field"><span>Responsable</span><span>${esc(m.responsable)}</span></div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:16px;">
+        <div class="stamp">CONFIDENTIEL</div>
+        <h3>Résumé synthétique</h3>
+        <p style="font-size:13px;color:var(--muted);line-height:1.8;max-width:820px;">
+        Le corps de Yacine Boudiaf, 47 ans, gérant de la société BOUDIAF TRADING SARL, a été découvert le 15 mars 2025 à 07h30
+        par la femme de ménage de la famille, dans le bureau de son domicile. La scène présente les caractéristiques d'un cambriolage
+        (coffre forcé) mais plusieurs éléments incohérents suggèrent une mise en scène. L'enquête explore les pistes familiale,
+        sentimentale, professionnelle et associative.</p>
+      </div>
+    `);
+  },
+
+  victim(){
+    const v = CASE.victim;
+    return sectionWrap("victim", `
+      <div class="card">
+        <div class="person-head">
+          ${personAvatar(v.prenom+" "+v.nom, "victime")}
+          <div><div class="person-name">${esc(v.prenom)} ${esc(v.nom)}, ${v.age} ans</div><div class="person-sub">${esc(v.profession)}</div></div>
+        </div>
+        <div class="grid grid-2">
+          <div>
+            <div class="field"><span>Adresse</span><span>${esc(v.adresse)}</span></div>
+            <div class="field"><span>Situation familiale</span><span>${esc(v.situationFamiliale)}</span></div>
+            <div class="field"><span>Téléphone</span><span>${esc(v.telephone)}</span></div>
+            <div class="field"><span>Historique médical</span><span>${esc(v.historiqueMedical)}</span></div>
+          </div>
+          <div>
+            <div class="field"><span>Antécédents judiciaires</span><span>${esc(v.antecedents)}</span></div>
+            <div class="field"><span>Habitudes</span><span>${esc(v.habitudes)}</span></div>
+            <div class="field"><span>Réseaux sociaux</span><span>${esc(v.reseaux)}</span></div>
+            <div class="field"><span>Relations</span><span>${esc(v.relations)}</span></div>
+          </div>
+        </div>
+        <h3 style="margin-top:16px;">Biographie complète</h3>
+        <p style="font-size:13px;color:var(--muted);line-height:1.8;">${esc(v.bio)}</p>
+      </div>
+    `);
+  },
+
+  suspects(){
+    return sectionWrap("suspects", `
+      <div class="grid grid-2">
+      ${CASE.suspects.map(s=>`
+        <div class="card">
+          <div class="person-head">
+            ${personAvatar(s.prenom+" "+s.nom, s.id)}
+            <div><div class="person-name">${esc(s.prenom)} ${esc(s.nom)}, ${s.age} ans</div><div class="person-sub">${esc(s.profession)}</div></div>
+          </div>
+          <div class="field"><span>Adresse</span><span>${esc(s.adresse)}</span></div>
+          <div class="field"><span>Téléphone</span><span>${esc(s.telephone)}</span></div>
+          <div class="field"><span>Situation financière</span><span>${esc(s.situationFinanciere)}</span></div>
+          <div class="field"><span>Casier judiciaire</span><span>${esc(s.casier)}</span></div>
+          <div class="field"><span>Relation avec la victime</span><span>${esc(s.relationVictime)}</span></div>
+          <div class="field"><span>Mobile possible</span><span>${esc(s.mobile)}</span></div>
+          <div class="field"><span>Alibi</span><span>${esc(s.alibi)}</span></div>
+          <details style="margin-top:10px;">
+            <summary style="cursor:pointer;color:var(--gold);font-size:12px;font-family:var(--mono);">Voir bio, comportement &amp; déclarations</summary>
+            <p style="font-size:12.5px;color:var(--muted);line-height:1.7;margin-top:8px;"><b>Biographie :</b> ${esc(s.bio)}</p>
+            <p style="font-size:12.5px;color:var(--muted);line-height:1.7;"><b>Comportement observé :</b> ${esc(s.comportement)}</p>
+            <p style="font-size:12.5px;color:var(--muted);line-height:1.7;"><b>Historique :</b> ${esc(s.historique)}</p>
+            <p style="font-size:12px;color:var(--gold);margin-top:8px;font-family:var(--mono);">Déclarations recueillies :</p>
+            <ul style="font-size:12.5px;color:var(--muted);line-height:1.7;">${s.declarations.map(d=>`<li>${esc(d)}</li>`).join("")}</ul>
+            ${s.contradictions.length? `<p style="font-size:12px;color:var(--red);margin-top:6px;">⚠ ${s.contradictions.map(esc).join(" · ")}</p>`:""}
+          </details>
+        </div>
+      `).join("")}
+      </div>
+    `);
+  },
+
+  witnesses(){
+    return sectionWrap("witnesses", `
+      <div class="grid grid-3">
+      ${CASE.witnesses.map(w=>`
+        <div class="card">
+          <div class="person-head">${personAvatar(w.nom,w.id)}<div><div class="person-name">${esc(w.nom)}</div><div class="person-sub">${esc(w.role)}</div></div></div>
+          <p style="font-size:13px;font-style:italic;color:var(--text);line-height:1.6;">${esc(w.declaration)}</p>
+          <div class="field"><span>Position</span><span>${esc(w.position)}</span></div>
+          <div class="field"><span>Heure</span><span>${esc(w.heure)}</span></div>
+          <div class="field"><span>${t("misc.reliability")}</span><span>${esc(w.fiabilite)}</span></div>
+          <div class="field"><span>Contradictions</span><span>${esc(w.contradictions)}</span></div>
+          <p style="font-size:11.5px;color:var(--muted2);margin-top:8px;">${esc(w.historique)}</p>
+        </div>
+      `).join("")}
+      </div>
+    `);
+  },
+
+  timeline(){
+    return sectionWrap("timeline", `
+      <div class="timeline">
+      ${CASE.timeline.map(x=>`
+        <div class="tl-item ${x.fiable?'':'unreliable'}">
+          <div class="tl-time">${esc(x.heure)}</div>
+          <div class="tl-txt">${esc(x.evt)}</div>
+          <div class="tl-src">${t("misc.source")}: ${esc(x.src)} ${x.fiable?'':' · <span style="color:var(--red)">fiabilité incertaine</span>'}</div>
+        </div>
+      `).join("")}
+      </div>
+    `);
+  },
+
+  scene(){
+    return sectionWrap("scene", `
+      <p class="section-desc">${esc(CASE.crimeScene.description)}</p>
+      <div class="grid grid-4">
+      ${CASE.crimeScene.photos.map(p=>`
+        <div>
+          ${photoDiv(p.label, p.id)}
+          <p style="font-size:11.5px;color:var(--muted);margin-top:6px;">${esc(p.note)}</p>
+        </div>
+      `).join("")}
+      </div>
+    `);
+  },
+
+  plans(){
+    return sectionWrap("plans", `
+      <p class="section-desc">${esc(CASE.plans.description)}</p>
+      <div class="grid grid-2">
+        <div class="card">
+          <h3>Plan schématique — Rez-de-chaussée</h3>
+          <svg viewBox="0 0 320 220" style="width:100%;border-radius:8px;background:var(--bg2);border:1px solid var(--border);">
+            <rect x="10" y="10" width="300" height="200" fill="none" stroke="#3a4658" stroke-width="2"/>
+            <rect x="10" y="10" width="140" height="90" fill="rgba(193,57,43,0.14)" stroke="#c1392b" stroke-width="1.5"/>
+            <text x="18" y="26" fill="#e7eaf1" font-size="10">BUREAU (scène)</text>
+            <circle cx="95" cy="65" r="5" fill="#c1392b"/>
+            <text x="60" y="90" fill="#c1392b" font-size="8">corps</text>
+            <rect x="150" y="10" width="160" height="90" fill="rgba(255,255,255,0.03)" stroke="#3a4658"/>
+            <text x="158" y="26" fill="#8d97a8" font-size="10">SALON</text>
+            <rect x="10" y="100" width="140" height="60" fill="rgba(255,255,255,0.03)" stroke="#3a4658"/>
+            <text x="18" y="116" fill="#8d97a8" font-size="10">CUISINE</text>
+            <rect x="150" y="100" width="160" height="110" fill="rgba(255,255,255,0.03)" stroke="#3a4658"/>
+            <text x="158" y="116" fill="#8d97a8" font-size="10">GARAGE</text>
+            <rect x="10" y="160" width="140" height="50" fill="rgba(47,182,196,0.08)" stroke="#2fb6c4"/>
+            <text x="18" y="176" fill="#2fb6c4" font-size="9">JARDIN (accès)</text>
+            <line x1="10" y1="100" x2="150" y2="100" stroke="#c1392b" stroke-dasharray="3,3"/>
+          </svg>
+        </div>
+        <div class="card">
+          <h3>Détail des pièces</h3>
+          ${CASE.plans.pieces.map(p=>`<div class="field"><span>${esc(p.nom)}</span><span style="max-width:60%;text-align:right;">${esc(p.details)}</span></div>`).join("")}
+        </div>
+      </div>
+    `);
+  },
+
+  autopsy(){
+    const a = CASE.autopsy;
+    return sectionWrap("autopsy", `
+      <div class="grid grid-2">
+        <div class="card">
+          <h3>Rapport d'autopsie</h3>
+          <div class="field"><span>Cause du décès</span><span>${esc(a.cause)}</span></div>
+          <div class="field"><span>Heure probable</span><span>${esc(a.heureProbable)}</span></div>
+          <div class="field"><span>Température au constat</span><span>${esc(a.temperature)}</span></div>
+          <div class="field"><span>Toxicologie</span><span>${esc(a.toxicologie)}</span></div>
+          <div class="field"><span>Organes</span><span>${esc(a.organes)}</span></div>
+          <p style="font-size:12px;color:var(--gold);margin-top:10px;font-family:var(--mono);">Blessures constatées :</p>
+          <ul style="font-size:12.5px;color:var(--muted);line-height:1.7;">${a.blessures.map(b=>`<li>${esc(b)}</li>`).join("")}</ul>
+        </div>
+        <div class="grid" style="gap:12px;">
+          ${a.photos.map(p=>photoDiv(p.label,p.id)).join("")}
+        </div>
+      </div>
+    `);
+  },
+
+  forensics(){
+    const f = CASE.forensics;
+    const block=(title,list)=>`<div class="card"><h3>${title}</h3>${list.map(x=>`<p style="font-size:12.5px;color:var(--muted);line-height:1.7;border-bottom:1px dashed var(--border);padding:6px 0;">${esc(x.lieu?x.lieu+" — ":"")}${esc(x.resultat||x.desc)}</p>`).join("")}</div>`;
+    return sectionWrap("forensics", `
+      <div class="grid grid-2">
+        ${block("Empreintes digitales", f.fingerprints)}
+        ${block("Empreintes de chaussures", f.footprints)}
+        ${block("Traces de pneus", f.tireTracks)}
+        ${block("Fibres", f.fibers)}
+        ${block("Cheveux", f.hair)}
+        ${block("Salive", f.saliva)}
+        ${block("Sang", f.blood)}
+        ${block("ADN — synthèse", f.dna)}
+      </div>
+    `);
+  },
+
+  dna(){
+    return sectionWrap("dna", `
+      <div class="table-wrap"><table>
+        <thead><tr><th>Échantillon</th><th>Profil</th><th>Correspondance</th><th>Conclusion</th></tr></thead>
+        <tbody>
+        ${CASE.dnaAnalysis.map(d=>`<tr><td>${esc(d.echantillon)}</td><td>${esc(d.profil)}</td><td>${esc(d.correspondance)}</td><td>${esc(d.conclusion)}</td></tr>`).join("")}
+        </tbody>
+      </table></div>
+    `);
+  },
+
+  blood(){
+    const b = CASE.bloodAnalysis;
+    return sectionWrap("blood", `
+      <div class="card">
+        <div class="field"><span>Groupe sanguin de la victime</span><span>${esc(b.groupeVictime)}</span></div>
+        <div class="field"><span>Répartition des traces</span><span>${esc(b.repartition)}</span></div>
+        <div class="field"><span>Compatibilité</span><span>${esc(b.compatibilite)}</span></div>
+        <p style="font-size:12.5px;color:var(--muted);margin-top:10px;">${esc(b.rapport)}</p>
+      </div>
+    `);
+  },
+
+  ballistics(){
+    const bl = CASE.ballistics;
+    return sectionWrap("ballistics", `
+      <div class="card">
+        <span class="badge ${bl.applicable?'red':'cyan'}">${bl.applicable?'Applicable':'Résultat négatif — arme à feu écartée'}</span>
+        <p style="font-size:13px;color:var(--muted);line-height:1.8;margin-top:10px;">${esc(bl.rapport)}</p>
+      </div>
+    `);
+  },
+
+  documents(){
+    return sectionWrap("documents", `
+      <div class="grid grid-2">
+      ${CASE.documents.map(d=>`
+        <div class="card clickable" onclick="App.openGeneric('${d.id}','doc')">
+          <div class="clue-top"><h3 style="margin:0;">${esc(d.titre)}</h3><span class="clue-id">${esc(d.id)}</span></div>
+          <p style="font-size:12.5px;color:var(--muted);margin-top:6px;">${esc(d.desc)}</p>
+        </div>
+      `).join("")}
+      </div>
+    `);
+  },
+
+  phones(){
+    const P = CASE.phones;
+    const table=(title,rows)=>`
+      <div class="card" style="margin-bottom:16px;">
+        <h3>${title}</h3>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Date</th><th>Heure</th><th>Type</th><th>Contact</th><th>Détail</th></tr></thead>
+          <tbody>${rows.map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(r.heure)}</td><td>${esc(r.type)}</td><td>${esc(r.contact)}</td><td>${esc(r.detail)}</td></tr>`).join("")}</tbody>
+        </table></div>
+      </div>`;
+    return sectionWrap("phones",
+      table("Ligne — Yacine Boudiaf (victime)", P.victim)+
+      table("Ligne — Farid Meziane", P.farid)+
+      table("Ligne — Karim Slimani", P.karim)+
+      table("Ligne — Amel Cherfaoui", P.amel)
+    );
+  },
+
+  cameras(){
+    return sectionWrap("cameras", `
+      <div class="grid grid-2">
+      ${CASE.cameras.map(c=>`
+        <div class="card">
+          <div class="clue-top"><h3 style="margin:0;">${esc(c.id)} — ${esc(c.lieu)}</h3></div>
+          <div class="field"><span>Plage horaire</span><span>${esc(c.heure)}</span></div>
+          <p style="font-size:12.5px;color:var(--muted);margin-top:6px;">${esc(c.resultat)}</p>
+        </div>
+      `).join("")}
+      </div>
+    `);
+  },
+
+  bank(){
+    const B = CASE.bank;
+    const table=(title,rows)=>`
+      <div class="card" style="margin-bottom:16px;">
+        <h3>${title}</h3>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Date</th><th>Libellé</th><th>Montant</th></tr></thead>
+          <tbody>${rows.map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(r.lib)}</td><td style="color:${r.montant[0]==='+'?'var(--green)':'var(--red)'};font-family:var(--mono);">${esc(r.montant)}</td></tr>`).join("")}</tbody>
+        </table></div>
+      </div>`;
+    return sectionWrap("bank", table("Compte — Yacine Boudiaf", B.victim)+table("Compte personnel — Farid Meziane", B.farid));
+  },
+
+  internet(){
+    return sectionWrap("internet", `
+      <div class="table-wrap"><table>
+        <thead><tr><th>Date</th><th>Type</th><th>Détail</th></tr></thead>
+        <tbody>${CASE.internet.map(i=>`<tr><td>${esc(i.date)}</td><td>${esc(i.type)}</td><td>${esc(i.detail)}</td></tr>`).join("")}</tbody>
+      </table></div>
+    `);
+  },
+
+  vehicles(){
+    return sectionWrap("vehicles", `
+      <div class="grid grid-2">
+      ${CASE.vehicles.map(v=>`
+        <div class="card">
+          ${photoDiv(v.modele, v.plaque)}
+          <div class="field"><span>Propriétaire</span><span>${esc(v.proprietaire)}</span></div>
+          <div class="field"><span>Modèle</span><span>${esc(v.modele)}</span></div>
+          <div class="field"><span>Plaque</span><span>${esc(v.plaque)}</span></div>
+          <div class="field"><span>Contrôle technique</span><span>${esc(v.controle)}</span></div>
+          <p style="font-size:12px;color:var(--muted);margin-top:6px;">${esc(v.note)}</p>
+        </div>
+      `).join("")}
+      </div>
+    `);
+  },
+
+  objects(){
+    return sectionWrap("objects", `
+      <div class="grid grid-3">
+      ${CASE.objects.map(o=>`
+        <div class="card">
+          ${photoDiv(o.nom, o.id)}
+          <h3 style="margin-top:10px;">${esc(o.id)} — ${esc(o.nom)}</h3>
+          <div class="field"><span>Lieu</span><span>${esc(o.lieu)}</span></div>
+          <p style="font-size:12px;color:var(--muted);margin-top:6px;">${esc(o.analyse)}</p>
+        </div>
+      `).join("")}
+      </div>
+    `);
+  },
+
+  lab(){
+    return sectionWrap("lab", `
+      <div class="grid grid-2">
+      ${CASE.lab.map(l=>`
+        <div class="card">
+          <span class="badge cyan">${esc(l.ref)}</span>
+          <h3 style="margin-top:8px;">${esc(l.titre)}</h3>
+          <p style="font-size:12.5px;color:var(--muted);">${esc(l.conclusion)}</p>
+        </div>
+      `).join("")}
+      </div>
+    `);
+  },
+
+  policeReports(){
+    return sectionWrap("policeReports", CASE.policeReports.map(r=>`
+      <div class="card" style="margin-bottom:12px;">
+        <h3>${esc(r.titre)}</h3>
+        <div class="field"><span>Auteur</span><span>${esc(r.auteur)}</span></div>
+        <p style="font-size:12.5px;color:var(--muted);margin-top:6px;">${esc(r.contenu)}</p>
+      </div>
+    `).join(""));
+  },
+
+  inspectorNotes(){
+    return sectionWrap("inspectorNotes", CASE.inspectorNotes.map(n=>`
+      <div class="card" style="margin-bottom:12px;border-left:3px solid var(--gold);">
+        <p style="font-size:13px;font-style:italic;line-height:1.7;">« ${esc(n.note)} »</p>
+        <p style="font-size:11px;color:var(--muted2);margin-top:6px;">— ${esc(n.auteur)}</p>
+      </div>
+    `).join(""));
+  },
+
+  clues(){
+    return sectionWrap("clues", `
+      <p class="section-desc">Cliquez sur un indice pour le marquer comme consulté. Certains indices sont cachés et doivent être révélés.</p>
+      <div class="grid grid-3">
+      ${CASE.clues.map(c=>{
+        const isHidden = c.type==="hidden";
+        const discovered = STATE.discoveredHidden.has(c.id);
+        const show = !isHidden || discovered;
+        return `
+        <div class="card clue-card ${c.type} ${isHidden?'hidden-clue':''}" onclick="App.clickClue('${c.id}')">
+          <div class="clue-top">
+            <span class="clue-id">${c.id}</span>
+            <span class="badge ${c.type==='true'?'green':c.type==='false'?'red':c.type==='misleading'?'gold':'cyan'}">${
+              c.type==='true'?t("misc.trueClue"):c.type==='false'?t("misc.falseClue"):c.type==='misleading'?t("misc.misleadingClue"):t("misc.hiddenClue")
+            }</span>
+          </div>
+          <h3 style="margin:8px 0 4px;font-size:13.5px;">${show? esc(c.titre) : "??? — indice non révélé"}</h3>
+          <p style="font-size:12px;color:var(--muted);">${show? esc(c.desc) : (t("misc.notDiscovered"))}</p>
+          ${isHidden? `<span class="badge ${discovered?'green':'cyan'}" style="margin-top:8px;">${discovered? t("misc.discovered") : t("misc.markDiscovered")}</span>`:""}
+        </div>`;
+      }).join("")}
+      </div>
+    `);
+  },
+
+  contradictions(){
+    return sectionWrap("contradictions", CASE.contradictions.map(c=>`
+      <div class="contradiction-box">
+        <h4>${esc(c.id)} — ${esc(c.titre)}</h4>
+        <div class="vs-row">
+          <div class="vs-box"><b>${esc(t("misc.statementA"))} — ${esc(c.a.label)}</b>${esc(c.a.texte)}</div>
+          <div class="vs-box"><b>${esc(t("misc.statementB"))} — ${esc(c.b.label)}</b>${esc(c.b.texte)}</div>
+        </div>
+      </div>
+    `).join(""));
+  },
+
+  redherrings(){
+    return sectionWrap("redherrings", `
+      <div class="grid grid-2">
+      ${CASE.redHerrings.map(r=>`
+        <div class="card">
+          <span class="badge gold">Fausse piste</span>
+          <h3 style="margin-top:8px;">${esc(r.titre)}</h3>
+          <p style="font-size:12.5px;color:var(--muted);">${esc(r.explication)}</p>
+        </div>
+      `).join("")}
+      </div>
+    `);
+  },
+
+  accusation(){
+    if(STATE.accusationDone && STATE.lastScore){
+      return sectionWrap("accusation", renderScoreReport(STATE.lastScore));
+    }
+    return sectionWrap("accusation", `
+      <div class="card">
+        <div class="stamp">DOSSIER À CLORE</div>
+        <p class="section-desc">Vous pensez avoir identifié le coupable ? Complétez le formulaire ci-dessous. Votre théorie sera comparée
+        à la solution officielle du dossier et une note vous sera attribuée.</p>
+        <div class="form-block">
+          <label>${t("misc.culprit")}</label>
+          <div class="radio-grid">
+            ${CASE.suspects.map(s=>`<label class="radio-opt"><input type="radio" name="acc-culprit" value="${s.id}"> ${esc(s.prenom)} ${esc(s.nom)}</label>`).join("")}
+          </div>
+        </div>
+        <div class="form-block">
+          <label>${t("misc.motive")}</label>
+          <select id="acc-motive">
+            <option value="">${t("misc.selectOption")}</option>
+            <option value="detournement">Détournement de fonds découvert par la victime</option>
+            <option value="assurance">Appât du gain — assurance-vie</option>
+            <option value="vengeance">Vengeance suite à un licenciement</option>
+            <option value="sentiment">Rupture sentimentale / chantage affectif</option>
+            <option value="cambriolage">Cambriolage ayant mal tourné</option>
+          </select>
+        </div>
+        <div class="form-block">
+          <label>${t("misc.weapon")}</label>
+          <select id="acc-weapon">
+            <option value="">${t("misc.selectOption")}</option>
+            <option value="trophee">Trophée de golf en bronze</option>
+            <option value="arme_feu">Arme à feu</option>
+            <option value="arme_blanche">Arme blanche</option>
+            <option value="outil">Outil retrouvé sur place</option>
+          </select>
+        </div>
+        <div class="form-block">
+          <label>${t("misc.narrative")}</label>
+          <textarea id="acc-narrative" placeholder="${t("misc.narrativePh")}"></textarea>
+        </div>
+        <div class="form-block">
+          <label>${t("misc.evidence")}</label>
+          <div class="check-list">
+            ${CASE.clues.map(c=>`<label class="check-opt"><input type="checkbox" name="acc-clue" value="${c.id}"> <span><b>${c.id}</b> — ${esc(c.titre)}</span></label>`).join("")}
+          </div>
+        </div>
+        <button class="btn primary" onclick="App.submitAccusation()">${t("misc.submitAccusation")}</button>
+      </div>
+    `);
+  }
+};
+
+function sectionWrap(key, inner){
+  return `
+  <div class="section-head">
+    <div class="section-eyebrow">${esc(CASE.meta.id)}</div>
+    <h2 class="section-title">${esc(t("nav."+key))}</h2>
+  </div>
+  ${inner}
+  `;
+}
+
+function renderScoreReport(score){
+  return `
+  <div class="score-report">
+    <div class="score-head">
+      <div class="score-num" style="color:${score.pct>=70?'var(--green)':score.pct>=40?'var(--amber)':'var(--red)'}">${score.pct}%</div>
+      <div style="color:var(--muted);font-size:13px;margin-top:6px;">${t("misc.finalScore")}</div>
+    </div>
+    <div class="score-row"><span>Coupable désigné</span><span class="${score.culpritOk?'ok':'ko'}">${score.culpritOk?'✔ Correct':'✘ Incorrect'}</span></div>
+    <div class="score-row"><span>Mobile</span><span class="${score.motiveOk?'ok':'ko'}">${score.motiveOk?'✔ Correct':'✘ Incorrect'}</span></div>
+    <div class="score-row"><span>Arme</span><span class="${score.weaponOk?'ok':'ko'}">${score.weaponOk?'✔ Correct':'✘ Incorrect'}</span></div>
+    <div class="score-row"><span>Preuves clés retenues</span><span>${score.evidenceMatched}/${CASE.solution.keyClues.length}</span></div>
+  </div>
+  <div class="card" style="margin-top:18px;">
+    <h3>${t("misc.correctionTitle")}</h3>
+    <p style="font-size:13px;color:var(--muted);line-height:1.8;">
+      <b style="color:var(--text)">Coupable :</b> ${esc(CASE.suspects.find(s=>s.id===CASE.solution.coupableId).prenom)} ${esc(CASE.suspects.find(s=>s.id===CASE.solution.coupableId).nom)}<br>
+      <b style="color:var(--text)">Arme :</b> ${esc(CASE.solution.arme)}<br><br>
+      ${esc(CASE.solution.mobile)}
+    </p>
+  </div>
+  <button class="btn ghost" style="margin-top:16px;" onclick="App.resetAccusation()">${t("misc.newInvestigation")}</button>
+  `;
+}
+
+/* ============================================================
+   CONTRÔLEUR APP
+   ============================================================ */
+const App = {
+  init(){
+    document.querySelectorAll(".lang-btn").forEach(b=>b.addEventListener("click", ()=>App.startWithLang(b.dataset.lang)));
+    document.getElementById("langToggle").addEventListener("click", App.toggleLang);
+    document.getElementById("menuToggle").addEventListener("click", ()=>document.getElementById("sidebar").classList.toggle("open"));
+    document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click", ()=>{ document.getElementById(b.dataset.close).hidden = true; }));
+    document.getElementById("searchInput").addEventListener("input", App.onSearch);
+    setInterval(App.tick, 1000);
+    SEARCH_INDEX = buildSearchIndex();
+  },
+  startWithLang(lang){
+    LANG = lang;
+    document.documentElement.lang = lang;
+    document.documentElement.dir = I18N[lang].dir;
+    document.getElementById("splash").hidden = true;
+    document.getElementById("app").hidden = false;
+    if(window.innerWidth <= 900){ document.getElementById("menuToggle").style.display = "inline-block"; }
+    App.buildSidebar();
+    App.applyStaticText();
+    App.goto("dashboard");
+  },
+  toggleLang(){
+    App.startWithLang(LANG==="fr"?"ar":"fr");
+  },
+  applyStaticText(){
+    document.getElementById("brandSub").textContent = t("brandSub");
+    document.getElementById("searchInput").placeholder = t("searchPh");
+    document.getElementById("footNote").textContent = t("footNote");
+  },
+  buildSidebar(){
+    const sb = document.getElementById("sidebar");
+    sb.innerHTML = SECTIONS.map(s=>`<button class="side-btn" data-key="${s.key}"><span class="ic">${s.ic}</span> ${esc(t("nav."+s.key))}</button>`).join("");
+    sb.querySelectorAll(".side-btn").forEach(b=>b.addEventListener("click", ()=>{ App.goto(b.dataset.key); if(window.innerWidth<=900) sb.classList.remove("open"); }));
+  },
+  goto(key){
+    STATE.currentSection = key;
+    if(key!=="dashboard") STATE.sectionsVisited.add(key);
+    document.querySelectorAll(".side-btn").forEach(b=>b.classList.toggle("active", b.dataset.key===key));
+    const renderFn = Renderer[key] || Renderer.dashboard;
+    document.getElementById("content").innerHTML = renderFn();
+    document.getElementById("content").scrollTop = 0;
+  },
+  tick(){
+    const val = fmtClock(Date.now()-STATE.startTime);
+    const cv = document.getElementById("clockVal"); if(cv) cv.textContent = val;
+    const dc = document.getElementById("dashClock"); if(dc) dc.textContent = val;
+  },
+  openViewer(label, seed){
+    const c = ph(seed);
+    document.getElementById("viewerContent").innerHTML = `
+      <h3 style="margin-top:0;">${esc(label)}</h3>
+      <div class="viewer-stage" id="vstage" style="--c1:${c.c1};--c2:${c.c2}"><div id="vinner">${esc(label)}</div></div>
+      <div class="viewer-controls">
+        <button class="btn" id="vzoomin">🔍+ ${t("misc.zoom")}</button>
+        <button class="btn" id="vzoomout">🔍- ${t("misc.zoom")}</button>
+        <button class="btn" id="vrotate">↻ ${t("misc.rotate")}</button>
+        <button class="btn" id="vreset">${t("misc.reset")}</button>
+      </div>
+      <p style="font-size:11px;color:var(--muted2);margin-top:10px;">Fiche illustrative générée (aucune image externe utilisée, conformément aux contraintes du projet).</p>
+    `;
+    let scale=1, rot=0;
+    const apply=()=>{ document.getElementById("vinner").style.transform = `scale(${scale}) rotate(${rot}deg)`; };
+    document.getElementById("vzoomin").onclick=()=>{ scale=Math.min(scale+0.25,3); apply(); };
+    document.getElementById("vzoomout").onclick=()=>{ scale=Math.max(scale-0.25,0.5); apply(); };
+    document.getElementById("vrotate").onclick=()=>{ rot=(rot+90)%360; apply(); };
+    document.getElementById("vreset").onclick=()=>{ scale=1; rot=0; apply(); };
+    document.getElementById("viewerModal").hidden = false;
+    markClue("photo:"+seed);
+  },
+  openGeneric(id, kind){
+    if(kind==="doc"){
+      const d = CASE.documents.find(x=>x.id===id);
+      document.getElementById("genericContent").innerHTML = `
+        <span class="badge gold">${esc(d.id)}</span>
+        <h3>${esc(d.titre)}</h3>
+        <p style="font-size:13px;color:var(--muted);line-height:1.8;">${esc(d.desc)}</p>
+        <div class="photo-ph" style="margin-top:14px;--c1:#22303c;--c2:#0f151a;"><span class="lbl">Pièce ${esc(d.id)}</span></div>
+      `;
+      document.getElementById("genericModal").hidden = false;
+      markClue(id);
+    }
+  },
+  clickClue(id){
+    const c = CASE.clues.find(x=>x.id===id);
+    if(c.type==="hidden" && !STATE.discoveredHidden.has(id)){
+      STATE.discoveredHidden.add(id);
+      App.goto("clues");
+      return;
+    }
+    markClue(id);
+    document.getElementById("genericContent").innerHTML = `
+      <span class="badge ${c.type==='true'?'green':c.type==='false'?'red':c.type==='misleading'?'gold':'cyan'}">${esc(c.id)}</span>
+      <h3>${esc(c.titre)}</h3>
+      <p style="font-size:13px;color:var(--muted);line-height:1.8;">${esc(c.desc)}</p>
+    `;
+    document.getElementById("genericModal").hidden = false;
+  },
+  onSearch(e){
+    const q = e.target.value.trim().toLowerCase();
+    const box = document.getElementById("searchResults");
+    if(q.length<2){ box.hidden=true; return; }
+    const results = SEARCH_INDEX.filter(x=>x.text.includes(q)).slice(0,12);
+    if(!results.length){ box.innerHTML = `<div class="sr-item">${t("misc.searchNoResult")}</div>`; box.hidden=false; return; }
+    box.innerHTML = results.map(r=>`<div class="sr-item" onclick="App.goto('${r.sec}')"><span class="sr-tag">${esc(t("nav."+r.sec))}</span> <b>${esc(r.label)}</b></div>`).join("");
+    box.hidden=false;
+  },
+  submitAccusation(){
+    const culpritEl = document.querySelector('input[name="acc-culprit"]:checked');
+    const motive = document.getElementById("acc-motive").value;
+    const weapon = document.getElementById("acc-weapon").value;
+    const checkedClues = Array.from(document.querySelectorAll('input[name="acc-clue"]:checked')).map(x=>x.value);
+
+    const culpritOk = culpritEl && culpritEl.value === CASE.solution.coupableId;
+    const motiveOk = motive === "detournement";
+    const weaponOk = weapon === "trophee";
+    const evidenceMatched = checkedClues.filter(id=>CASE.solution.keyClues.includes(id)).length;
+
+    let pts = 0;
+    pts += culpritOk ? 40 : 0;
+    pts += motiveOk ? 20 : 0;
+    pts += weaponOk ? 20 : 0;
+    pts += Math.round((evidenceMatched / CASE.solution.keyClues.length) * 20);
+
+    STATE.lastScore = { pct: Math.min(pts,100), culpritOk, motiveOk, weaponOk, evidenceMatched };
+    STATE.accusationDone = true;
+    App.goto("accusation");
+  },
+  resetAccusation(){
+    STATE.accusationDone = false;
+    STATE.lastScore = null;
+    App.goto("accusation");
+  }
+};
+
+window.App = App;
+document.addEventListener("DOMContentLoaded", App.init);
+})();
+</script>
+</body>
+</html>
